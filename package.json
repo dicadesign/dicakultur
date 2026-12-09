@@ -1,0 +1,9 @@
+{
+  "name": "dicakultur",
+  "private": true,
+  "description": "Sitio web de dica kultur · https://dicakultur.com",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && npx --yes serve _site"
+  }
+}

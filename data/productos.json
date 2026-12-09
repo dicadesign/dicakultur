@@ -1,0 +1,87 @@
+{
+  "productos": [
+    {
+      "slug": "planner-semanal",
+      "nombre": "Planner semanal",
+      "categoria": "Productividad",
+      "precio": 12,
+      "descripcion": "Una semana con más intención.",
+      "imagen": "/assets/img/planner-semanal.webp",
+      "incluyeTitulo": "Todo lo que necesitas para tu semana.",
+      "incluye": ["[Sección o página 1]", "[Sección o página 2]", "[Sección o página 3]"],
+      "paraQuien": "Para quien quiere vivir su semana con más intención: elegir prioridades, organizar su tiempo y avanzar sin agobio.",
+      "relacionados": ["deep-work-toolkit", "habitos-que-funcionan", "tu-plan-de-crecimiento"]
+    },
+    {
+      "slug": "habitos-que-funcionan",
+      "nombre": "Hábitos que funcionan",
+      "categoria": "Mentalidad",
+      "precio": 19,
+      "descripcion": "Menos motivación. Más constancia.",
+      "imagen": "/assets/img/habitos-que-funcionan.webp",
+      "incluyeTitulo": "Todo lo que necesitas para crear constancia.",
+      "incluye": ["[Sección o página 1]", "[Sección o página 2]", "[Sección o página 3]"],
+      "paraQuien": "Para quien quiere construir rutinas que se mantienen cuando la motivación baja.",
+      "relacionados": ["tu-plan-de-crecimiento", "planner-semanal", "tu-dinero-con-claridad"]
+    },
+    {
+      "slug": "tu-dinero-con-claridad",
+      "nombre": "Tu dinero con claridad",
+      "categoria": "Finanzas",
+      "precio": 24,
+      "descripcion": "Un sistema sencillo para tomar el control.",
+      "imagen": "/assets/img/tu-dinero-con-claridad.webp",
+      "incluyeTitulo": "Todo lo que necesitas para ordenar tu dinero.",
+      "incluye": ["[Sección o página 1]", "[Sección o página 2]", "[Sección o página 3]"],
+      "paraQuien": "Para quien quiere ver a dónde va su dinero y decidir con calma.",
+      "relacionados": ["habitos-que-funcionan", "planner-semanal", "mentalidad-alemana-aplicada"]
+    },
+    {
+      "slug": "mentalidad-alemana-aplicada",
+      "nombre": "Mentalidad alemana aplicada",
+      "categoria": "Alemania",
+      "precio": 29,
+      "descripcion": "Ideas prácticas, sin idealizaciones.",
+      "imagen": "/assets/img/mentalidad-alemana.webp",
+      "incluyeTitulo": "Lo útil de Alemania, para tu día a día.",
+      "incluye": ["[Sección o página 1]", "[Sección o página 2]", "[Sección o página 3]"],
+      "paraQuien": "Para quien quiere llevar lo útil de la cultura alemana a su día a día.",
+      "relacionados": ["tu-plan-de-crecimiento", "deep-work-toolkit", "tu-dinero-con-claridad"]
+    },
+    {
+      "slug": "deep-work-toolkit",
+      "nombre": "Deep Work Toolkit",
+      "categoria": "Productividad",
+      "precio": 15,
+      "descripcion": "Haz espacio para lo importante.",
+      "imagen": "/assets/img/puerta-de-brandeburgo.webp",
+      "incluyeTitulo": "Todo lo que necesitas para concentrarte.",
+      "incluye": ["[Sección o página 1]", "[Sección o página 2]", "[Sección o página 3]"],
+      "paraQuien": "Para quien quiere hacer espacio para el trabajo que de verdad importa.",
+      "relacionados": ["planner-semanal", "habitos-que-funcionan", "tu-plan-de-crecimiento"]
+    },
+    {
+      "slug": "tu-plan-de-crecimiento",
+      "nombre": "Tu plan de crecimiento",
+      "categoria": "Mentalidad",
+      "precio": 22,
+      "descripcion": "Convierte tus metas en pasos concretos.",
+      "imagen": "/assets/img/exito-sobre-ruedas.webp",
+      "incluyeTitulo": "Todo lo que necesitas para avanzar paso a paso.",
+      "incluye": ["[Sección o página 1]", "[Sección o página 2]", "[Sección o página 3]"],
+      "paraQuien": "Para quien quiere convertir sus metas en pasos concretos.",
+      "relacionados": ["mentalidad-alemana-aplicada", "habitos-que-funcionan", "planner-semanal"]
+    }
+  ],
+  "paquetes": [
+    { "id": "paquete-organizacion", "nombre": "Paquete Organización", "incluye": ["planner-semanal", "deep-work-toolkit"], "precio": null },
+    { "id": "paquete-claridad", "nombre": "Paquete Claridad", "incluye": ["tu-dinero-con-claridad", "habitos-que-funcionan"], "precio": null },
+    { "id": "paquete-alemania", "nombre": "Paquete Alemania", "incluye": ["mentalidad-alemana-aplicada", "tu-plan-de-crecimiento"], "precio": null }
+  ],
+  "recomendador": [
+    { "id": "planner", "etiqueta": "Organizar mi semana", "producto": "planner-semanal", "razon": "Ordenar tus prioridades es la base para todo lo demás." },
+    { "id": "habitos", "etiqueta": "Crear disciplina", "producto": "habitos-que-funcionan", "razon": "Para construir rutinas que se mantienen cuando la motivación baja." },
+    { "id": "dinero", "etiqueta": "Gestionar mi dinero", "producto": "tu-dinero-con-claridad", "razon": "Para ver a dónde va tu dinero y decidir con calma." },
+    { "id": "alemania", "etiqueta": "Aprender de Alemania", "producto": "mentalidad-alemana-aplicada", "razon": "Para llevar lo útil de la cultura alemana a tu día a día." }
+  ]
+}

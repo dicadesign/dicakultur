@@ -56,8 +56,9 @@ img{max-width:100%}
 .pk-header form[role=search]{max-height:calc(100vh - 80px);overflow:auto}
 [id]{scroll-margin-top:90px}
 /* botón de carrito con + */
-.pk-cart-add{width:46px;padding:0}
-.pk-cart-add.pk-small{width:40px}
+.pk-cart-add{gap:3px;padding:0 16px 0 14px}
+.pk-cart-add.pk-small{padding:0 13px 0 11px}
+.pk-plus{font:850 22px/1 Montserrat,'Helvetica Neue',Arial,sans-serif}
 /* menú hamburguesa */
 .pk-burger{display:none!important}
 .pk-burger-close{display:none}

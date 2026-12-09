@@ -272,7 +272,7 @@ ${data.paquetes
     (pk) => `<div style="background: #ffffff; border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 10px">
 <div style="font: 600 24px/1.2 ${F_DISPLAY}">${pk.nombre}</div>
 <div style="font-size: 15px; color: #5d7087">${pk.incluye.map((s) => bySlug[s].nombre).join(' + ')}</div>
-<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid #dbe1e6; padding-top: 12px"><span><s style="color: #5d7087">${eur(packSum(pk))}</s> <strong>${eur(pk.precio)}</strong></span><a href="/tienda/#paquetes" class="pk-btn pk-small">Ver paquete</a></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid #dbe1e6; padding-top: 12px; margin-top: auto"><span><s style="color: #5d7087">${eur(packSum(pk))}</s> <strong>${eur(pk.precio)}</strong></span><a href="/tienda/#paquetes" class="pk-btn pk-small">Ver paquete</a></div>
 </div>`
   )
   .join('\n')}
@@ -461,7 +461,7 @@ ${data.paquetes
 <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 15px">
 ${pk.incluye.map((s) => `<li style="display: flex; justify-content: space-between; gap: 8px"><a href="${productUrl(bySlug[s])}" class="pk-name"><span>${bySlug[s].nombre}</span></a><span style="color: #5d7087">${eur(bySlug[s].precio)}</span></li>`).join('\n')}
 </ul>
-<div style="background: #fff0aa; border-radius: 12px; padding: 12px 16px"><span style="font-size: 14px; color: #5c4a00">Por separado <s>${eur(packSum(pk))}</s></span><div style="font-size: 23px; font-weight: 850">${pk.precio == null ? '[PRECIO DEL PAQUETE]' : eur(pk.precio)}</div></div>
+<div style="background: #fff0aa; border-radius: 12px; padding: 12px 16px; margin-top: auto"><span style="font-size: 14px; color: #5c4a00">Por separado <s>${eur(packSum(pk))}</s></span><div style="font-size: 23px; font-weight: 850">${pk.precio == null ? '[PRECIO DEL PAQUETE]' : eur(pk.precio)}</div></div>
 ${cartBtn(pk.id, pk.nombre).replace('class="pk-btn', 'style="align-self: flex-start" class="pk-btn')}
 </div>`
   )

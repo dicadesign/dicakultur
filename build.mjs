@@ -12,6 +12,9 @@ const bySlug = Object.fromEntries(data.productos.map((p) => [p.slug, p]));
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const eur = (n) => (n == null ? '[PRECIO]' : `${Number.isInteger(n) ? n : n.toFixed(2).replace('.', ',')} €`);
 const productUrl = (p) => `/producto/${p.slug}/`;
+const CART_PLUS = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="20" r="1.5"></circle><circle cx="17.5" cy="20" r="1.5"></circle><path d="M2.5 3.5h2.6l2.3 11a1.5 1.5 0 0 0 1.5 1.2h8.3a1.5 1.5 0 0 0 1.5-1.1L20.5 7.5H6.2"></path><path d="M13.5 8.8v4.4M11.3 11h4.4" stroke-width="2.2"></path></svg>';
+const cartBtn = (id, label, extra = '') =>
+  `<button type="button" class="pk-btn pk-cart-add${extra}" data-add="${id}" aria-label="Añadir ${esc(label)} a la bolsa" title="Añadir a la bolsa">${CART_PLUS}</button>`;
 
 const F_DISPLAY = "Poppins, 'Helvetica Neue', Arial, sans-serif";
 const eyebrow = (text, color = '#356a9d') =>
@@ -57,10 +60,10 @@ function header(current) {
     `<a href="${href}"${current === key ? ' aria-current="page" style="font-weight: 750"' : ''}>${label}</a>`;
   return `<div style="background: #ffcd05; color: #10294e; text-align: center; padding: 6px 16px; font-size: 12px; letter-spacing: 1px; font-weight: 800">✳ APRENDE · MEJORA · VIVE ✳</div>
 
-<header style="background: #fcfbf6; border-bottom: 1px solid #d5dbe0; padding: 13px clamp(20px, 3vw, 40px)">
+<header class="pk-header" style="background: #fcfbf6; border-bottom: 1px solid #d5dbe0; padding: 13px clamp(20px, 3vw, 40px)">
 <div style="max-width: 1220px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap">
 <a href="/" class="pk-logo" aria-label="dica kultur, inicio">dica <i>kultur</i><b>✳</b></a>
-<nav class="pk-links" aria-label="Principal" style="display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 15px">
+<nav id="pk-menu" class="pk-links" aria-label="Principal" style="display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 15px">
 ${link('/', 'Inicio', 'inicio')}
 ${link('/tienda/', 'Tienda', 'tienda')}
 <a href="/#aprende">Aprende</a>
@@ -69,6 +72,7 @@ ${link('/tienda/', 'Tienda', 'tienda')}
 <a href="/#contacto">Contacto</a>
 </nav>
 <div class="pk-icons" style="display: flex; align-items: center; gap: 8px">
+<button type="button" class="pk-pill pk-burger" data-menu-toggle aria-expanded="false" aria-controls="pk-menu" aria-label="Abrir menú" style="width: 46px; padding: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path class="pk-burger-open" d="M4 7h16M4 12h16M4 17h16"></path><path class="pk-burger-close" d="M6 6l12 12M18 6L6 18"></path></svg></button>
 <button type="button" class="pk-pill" data-search-toggle aria-expanded="false" aria-controls="pk-searchbar" aria-label="Buscar" style="width: 46px; padding: 0">
 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
 </button>
@@ -142,7 +146,7 @@ ${kicker(`${p.categoria} · Digital`)}
 <p style="margin: 0; color: #5d7087">${esc(p.descripcion)}</p>
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 15px"><span style="font-size: 23px; font-weight: 850">${eur(p.precio)}</span><div style="display: flex; gap: 6px">${
     showView && !compact ? `<a href="${productUrl(p)}" class="pk-pill pk-small">Ver</a>` : ''
-  }<button type="button" class="pk-btn pk-small" data-add="${p.slug}" aria-label="Añadir ${esc(p.nombre)} a la bolsa">+ Bolsa</button></div></div>
+  }${cartBtn(p.slug, p.nombre, ' pk-small')}</div></div>
 </div>
 </article>`;
 }
@@ -233,7 +237,7 @@ ${kicker('Tu recomendación')}
 <p style="margin: 0; background: #f4fac8; border-radius: 12px; padding: 12px 16px; font-size: 15px"><strong>Por qué:</strong> <span data-rec="reason">${r0.reason}</span></p>
 <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px">
 <span data-rec="price" style="font-size: 26px; font-weight: 850">${r0.price}</span>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><a data-rec="url" href="${r0.url}" class="pk-pill">Ver detalles</a><button type="button" class="pk-btn" data-rec="add" data-add="${r0.slug}">+ Bolsa</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><a data-rec="url" href="${r0.url}" class="pk-pill">Ver detalles</a><button type="button" class="pk-btn pk-cart-add" data-rec="add" data-add="${r0.slug}" aria-label="Añadir ${esc(r0.name)} a la bolsa" title="Añadir a la bolsa">${CART_PLUS}</button></div>
 </div>
 </div>
 </div>
@@ -458,7 +462,7 @@ ${data.paquetes
 ${pk.incluye.map((s) => `<li style="display: flex; justify-content: space-between; gap: 8px"><a href="${productUrl(bySlug[s])}" class="pk-name"><span>${bySlug[s].nombre}</span></a><span style="color: #5d7087">${eur(bySlug[s].precio)}</span></li>`).join('\n')}
 </ul>
 <div style="background: #fff0aa; border-radius: 12px; padding: 12px 16px"><span style="font-size: 14px; color: #5c4a00">Por separado <s>${eur(packSum(pk))}</s></span><div style="font-size: 23px; font-weight: 850">${pk.precio == null ? '[PRECIO DEL PAQUETE]' : eur(pk.precio)}</div></div>
-<button type="button" class="pk-btn" style="align-self: flex-start" data-add="${pk.id}">+ Bolsa</button>
+${cartBtn(pk.id, pk.nombre).replace('class="pk-btn', 'style="align-self: flex-start" class="pk-btn')}
 </div>`
   )
   .join('\n')}

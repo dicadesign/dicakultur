@@ -50,4 +50,24 @@ img{max-width:100%}
 .pk-bag-item button{border:0;background:none;color:#5d7087;cursor:pointer;font:inherit;font-size:13px;text-decoration:underline}
 .pk-prose h2{font:700 28px/1.2 Poppins,'Helvetica Neue',Arial,sans-serif;margin:36px 0 10px}
 .pk-prose p,.pk-prose li{color:#405a78}
-@media (max-width:760px){.pk-icons{order:2}.pk-links{order:3;width:100%}}
+/* encabezado fijo (la barra amarilla queda arriba y se va al hacer scroll) */
+.pk-header{position:sticky;top:0;z-index:40;transition:box-shadow .2s}
+.pk-header.is-scrolled{box-shadow:0 6px 24px #0f2f6214}
+.pk-header form[role=search]{max-height:calc(100vh - 80px);overflow:auto}
+[id]{scroll-margin-top:90px}
+/* botón de carrito con + */
+.pk-cart-add{width:46px;padding:0}
+.pk-cart-add.pk-small{width:40px}
+/* menú hamburguesa */
+.pk-burger{display:none!important}
+.pk-burger-close{display:none}
+@media (max-width:900px){
+  .pk-burger{display:inline-flex!important}
+  .pk-icons{order:2}
+  .pk-links{order:3;width:100%;display:none!important;flex-direction:column;gap:0!important;font-size:18px!important;padding:6px 0 4px;border-top:1px solid #d5dbe0}
+  .pk-links a{padding:12px 2px;border-bottom:1px solid #e6eaee}
+  .pk-links a:last-child{border-bottom:0}
+  .pk-header.menu-open .pk-links{display:flex!important}
+  .pk-header.menu-open .pk-burger-open{display:none}
+  .pk-header.menu-open .pk-burger-close{display:inline}
+}

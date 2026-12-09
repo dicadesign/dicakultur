@@ -70,8 +70,9 @@
       var msg = $('[data-added]');
       if (t.hasAttribute('data-added-msg') && msg) msg.hidden = false;
       else if (!t.dataset.busy) {
-        var old = t.textContent; t.dataset.busy = '1'; t.textContent = '✓ Añadido';
-        setTimeout(function () { t.textContent = old; delete t.dataset.busy; }, 1200);
+        var old = t.innerHTML; t.dataset.busy = '1';
+        t.innerHTML = t.classList.contains('pk-cart-add') ? '<span aria-hidden="true" style="font-size:18px;font-weight:850">✓</span>' : '✓ Añadido';
+        setTimeout(function () { t.innerHTML = old; delete t.dataset.busy; }, 1200);
       }
     } else if (t.hasAttribute('data-bag-open')) openBag();
     else if (t.hasAttribute('data-bag-close')) closeBag();
@@ -80,6 +81,25 @@
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeBag(); });
   window.addEventListener('storage', function (e) { if (e.key === KEY) render(); });
+
+  // ---------- encabezado fijo y menú hamburguesa ----------
+  var hd = $('.pk-header'), mt = $('[data-menu-toggle]');
+  if (hd) {
+    var onScroll = function () { hd.classList.toggle('is-scrolled', hd.getBoundingClientRect().top <= 0 && window.scrollY > 10); };
+    window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  }
+  var setMenu = function (open) {
+    if (!hd || !mt) return;
+    hd.classList.toggle('menu-open', open);
+    mt.setAttribute('aria-expanded', String(open));
+    mt.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+  };
+  if (mt) {
+    mt.addEventListener('click', function () { setMenu(!hd.classList.contains('menu-open')); });
+    $$('#pk-menu a').forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+    window.matchMedia('(min-width: 901px)').addEventListener('change', function (m) { if (m.matches) setMenu(false); });
+  }
 
   // ---------- buscador del encabezado ----------
   var st = $('[data-search-toggle]'), sb = $('#pk-searchbar');
@@ -102,7 +122,7 @@
         $('[data-rec="reason"]').textContent = r.reason;
         $('[data-rec="price"]').textContent = r.price;
         $('[data-rec="url"]').href = r.url;
-        $('[data-rec="add"]').setAttribute('data-add', r.slug);
+        $('[data-rec="add"]').setAttribute('data-add', r.slug); $('[data-rec="add"]').setAttribute('aria-label', 'Añadir ' + r.name + ' a la bolsa');
       });
     });
   }

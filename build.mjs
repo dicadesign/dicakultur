@@ -140,11 +140,11 @@ const end = () => `${footer()}${bagDrawer()}</div>
 function productTile(p, { heading = 'h3', showView = true, compact = false } = {}) {
   return `<article class="pk-tile" data-product data-name="${esc(p.nombre)}" data-cat="${esc(p.categoria)}" data-desc="${esc(p.descripcion)}">
 <a href="${productUrl(p)}" tabindex="-1" aria-hidden="true" style="display: block"><img src="${p.imagen}" alt="" loading="lazy" width="336" height="190" style="display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover"></a>
-<div style="padding: 21px">
+<div style="padding: 21px; flex: 1; display: flex; flex-direction: column">
 ${kicker(`${p.categoria} · Digital`)}
 <${heading} class="pk-name" style="margin: 5px 0; font: 600 28px/1.2 ${F_DISPLAY}"><a href="${productUrl(p)}">${esc(p.nombre)}</a></${heading}>
 <p style="margin: 0; color: #5d7087">${esc(p.descripcion)}</p>
-<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 15px"><span style="font-size: 23px; font-weight: 850">${eur(p.precio)}</span><div style="display: flex; gap: 6px">${
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 15px"><span style="font-size: 23px; font-weight: 850">${eur(p.precio)}</span><div style="display: flex; gap: 6px">${
     showView && !compact ? `<a href="${productUrl(p)}" class="pk-pill pk-small">Ver</a>` : ''
   }${cartBtn(p.slug, p.nombre, ' pk-small')}</div></div>
 </div>

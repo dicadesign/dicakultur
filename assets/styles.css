@@ -23,7 +23,7 @@ img{max-width:100%}
 .pk-btn[disabled]{opacity:.55;cursor:not-allowed;transform:none;filter:none}
 .pk-light{border-color:#fcfbf6;color:#fcfbf6}.pk-light:hover{background:#ffffff;color:#0f2f62}
 .pk-small{min-height:40px;padding:0 14px;font-size:14px}
-.pk-tile{border:1px solid #dbe1e6;border-radius:18px;background:#ffffff;overflow:hidden;transition:box-shadow .2s,transform .2s}
+.pk-tile{display:flex;flex-direction:column;border:1px solid #dbe1e6;border-radius:18px;background:#ffffff;overflow:hidden;transition:box-shadow .2s,transform .2s}
 .pk-tile:hover{box-shadow:0 12px 35px #0f2f621c;transform:translateY(-3px)}
 .pk-goal{transition:transform .2s,box-shadow .2s}.pk-goal:hover{transform:translateY(-3px);box-shadow:0 12px 35px #0f2f621c}
 /* chips del buscador de recursos (fondo azul) */

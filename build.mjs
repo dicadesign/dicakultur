@@ -12,7 +12,7 @@ const bySlug = Object.fromEntries(data.productos.map((p) => [p.slug, p]));
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const eur = (n) => (n == null ? '[PRECIO]' : `${Number.isInteger(n) ? n : n.toFixed(2).replace('.', ',')} €`);
 const productUrl = (p) => `/producto/${p.slug}/`;
-const CART_PLUS = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="20" r="1.5"></circle><circle cx="17.5" cy="20" r="1.5"></circle><path d="M2.5 3.5h2.6l2.3 11a1.5 1.5 0 0 0 1.5 1.2h8.3a1.5 1.5 0 0 0 1.5-1.1L20.5 7.5H6.2"></path></svg><span aria-hidden="true" class="pk-plus">+</span>';
+const CART_PLUS = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="20" r="1.5"></circle><circle cx="17.5" cy="20" r="1.5"></circle><path d="M2.5 3.5h2.6l2.3 11a1.5 1.5 0 0 0 1.5 1.2h8.3a1.5 1.5 0 0 0 1.5-1.1L20.5 7.5H6.2"></path></svg><span aria-hidden="true" class="pk-plus">+</span>';
 const cartBtn = (id, label, extra = '') =>
   `<button type="button" class="pk-btn pk-cart-add${extra}" data-add="${id}" aria-label="Añadir ${esc(label)} a la bolsa" title="Añadir a la bolsa">${CART_PLUS}</button>`;
 
@@ -526,7 +526,7 @@ ${kicker(`${p.categoria} · Digital`)}
 <span aria-live="polite" data-qty style="min-width: 36px; text-align: center; font-weight: 850; font-size: 18px">1</span>
 <button type="button" class="pk-step" aria-label="Aumentar cantidad" data-qty-inc>+</button>
 </div>
-<button type="button" class="pk-btn" style="flex: 1 1 200px; min-height: 54px; font-size: 16px" data-add="${p.slug}" data-add-qty data-added-msg>Añadir a mi bolsa +</button>
+<button type="button" class="pk-btn pk-cart-add pk-cart-big" style="flex: 1 1 200px; min-height: 54px" data-add="${p.slug}" data-add-qty data-added-msg aria-label="Añadir ${esc(p.nombre)} a mi bolsa" title="Añadir a mi bolsa">${CART_PLUS}</button>
 </div>
 <p role="status" data-added hidden style="margin: 0; background: #ffcd05; color: #0f2f62; padding: 10px 16px; border-radius: 14px; font-weight: 750">Añadido a tu bolsa ✓ <a href="/tienda/" class="pk-u">Seguir explorando</a></p>
 <dl style="margin: 6px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; background: #fcfbf6; border-radius: 16px; padding: 16px 18px; font-size: 15px">

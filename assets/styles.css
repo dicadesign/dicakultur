@@ -56,9 +56,10 @@ img{max-width:100%}
 .pk-header form[role=search]{max-height:calc(100vh - 80px);overflow:auto}
 [id]{scroll-margin-top:90px}
 /* botón de carrito con + */
-.pk-cart-add{gap:3px;padding:0 16px 0 14px}
-.pk-cart-add.pk-small{padding:0 13px 0 11px}
-.pk-plus{font:850 22px/1 Montserrat,'Helvetica Neue',Arial,sans-serif}
+.pk-cart-add{gap:4px;padding:0 22px;min-width:86px}
+.pk-cart-add.pk-small{padding:0 18px;min-width:74px}
+.pk-plus{font:850 24px/1 Montserrat,'Helvetica Neue',Arial,sans-serif}
+.pk-cart-big svg{width:28px;height:28px}.pk-cart-big .pk-plus{font-size:28px}
 /* menú hamburguesa */
 .pk-burger{display:none!important}
 .pk-burger-close{display:none}

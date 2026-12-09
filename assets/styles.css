@@ -58,8 +58,8 @@ img{max-width:100%}
 /* botón de carrito con + */
 .pk-cart-add{gap:4px;padding:0 22px;min-width:86px}
 .pk-cart-add.pk-small{padding:0 18px;min-width:74px}
-.pk-plus{font:850 24px/1 Montserrat,'Helvetica Neue',Arial,sans-serif}
-.pk-cart-big svg{width:28px;height:28px}.pk-cart-big .pk-plus{font-size:28px}
+.pk-plus{font:400 26px/1 Montserrat,'Helvetica Neue',Arial,sans-serif}
+.pk-cart-big svg{width:28px;height:28px}.pk-cart-big .pk-plus{font-size:30px}
 /* menú hamburguesa */
 .pk-burger{display:none!important}
 .pk-burger-close{display:none}

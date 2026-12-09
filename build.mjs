@@ -12,7 +12,7 @@ const bySlug = Object.fromEntries(data.productos.map((p) => [p.slug, p]));
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const eur = (n) => (n == null ? '[PRECIO]' : `${Number.isInteger(n) ? n : n.toFixed(2).replace('.', ',')} €`);
 const productUrl = (p) => `/producto/${p.slug}/`;
-const CART_PLUS = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="20" r="1.5"></circle><circle cx="17.5" cy="20" r="1.5"></circle><path d="M2.5 3.5h2.6l2.3 11a1.5 1.5 0 0 0 1.5 1.2h8.3a1.5 1.5 0 0 0 1.5-1.1L20.5 7.5H6.2"></path></svg><span aria-hidden="true" class="pk-plus">+</span>';
+const CART_PLUS = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="20" r="1.5"></circle><circle cx="17.5" cy="20" r="1.5"></circle><path d="M2.5 3.5h2.6l2.3 11a1.5 1.5 0 0 0 1.5 1.2h8.3a1.5 1.5 0 0 0 1.5-1.1L20.5 7.5H6.2"></path></svg><span aria-hidden="true" class="pk-plus">+</span>';
 const cartBtn = (id, label, extra = '') =>
   `<button type="button" class="pk-btn pk-cart-add${extra}" data-add="${id}" aria-label="Añadir ${esc(label)} a la bolsa" title="Añadir a la bolsa">${CART_PLUS}</button>`;
 

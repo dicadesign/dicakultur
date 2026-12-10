@@ -21,7 +21,7 @@ Es un sitio estático (HTML, CSS y un poco de JavaScript, sin dependencias). Se 
 - `tiendaDemo`: `true` muestra los avisos «modo demostración». Ponlo en `false` cuando los pagos estén activos.
 - `email`: correo de contacto (aparece en el pie de página y en Ayuda).
 - `newsletterAction`: URL del formulario de tu proveedor de newsletter (por ejemplo Brevo, MailerLite o Kit). Mientras esté vacío, el formulario no guarda correos.
-- `checkoutUrl`: enlace de pago. Mientras esté vacío, el botón «Finalizar compra» está desactivado.
+- `checkoutApi`: dirección del servidor de pago (Cloudflare Worker, carpeta `worker/`). Mientras esté vacía, el botón «Finalizar compra» está desactivado. Consulta [PAGOS.md](PAGOS.md).
 - `redes`: enlaces de Instagram, TikTok, YouTube y Pinterest.
 
 ## Pendiente de contenido

@@ -636,6 +636,37 @@ ${faqHtml(FAQ)}
   });
 }
 
+function pageGracias() {
+  return (
+    head({ title: 'Gracias por tu compra', description: 'Descarga tus recursos de dica kultur.', path: '/gracias/' }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"') +
+    header('') +
+    `<main id="contenido">
+<section style="background: #0f2f62; color: #ffffff; padding: 60px clamp(20px, 3vw, 40px)">
+<div style="max-width: 820px; margin: 0 auto">
+${eyebrow('Tu pedido', '#86adce')}
+<h1 style="font: 700 clamp(40px, 5vw, 64px)/1.05 ${F_DISPLAY}; letter-spacing: -2px; margin: 12px 0 0">¡Gracias! <span style="color: #ffcd05">✳</span></h1>
+</div>
+</section>
+<section style="padding: 45px clamp(20px, 3vw, 40px) 75px">
+<div data-gracias style="max-width: 820px; margin: 0 auto">
+<div data-estado="cargando"><p style="font-size: 18px">Estamos confirmando tu pago…</p></div>
+<div data-estado="ok" hidden>
+<p style="font-size: 18px; margin-top: 0">Tu pago se completó. Enviamos el recibo a <strong data-gracias-email>tu correo</strong>.</p>
+<h2 style="font: 700 28px/1.2 ${F_DISPLAY}; margin: 30px 0 10px">Tus descargas</h2>
+<ul data-gracias-lista style="list-style: none; margin: 0; padding: 0"></ul>
+<p style="color: #5d7087; font-size: 14px; margin-top: 20px">Guarda tus archivos ahora. Si tienes cualquier problema, escríbenos${config.email ? ` a <a class="pk-u" href="mailto:${config.email}">${config.email}</a>` : ''}.</p>
+</div>
+<div data-estado="pendiente" hidden><p style="font-size: 18px">Tu pago todavía se está procesando. Recibirás un correo cuando se confirme.</p></div>
+<div data-estado="error" hidden><p style="font-size: 18px">No pudimos mostrar tu pedido. Si ya pagaste, revisa tu correo o escríbenos${config.email ? ` a <a class="pk-u" href="mailto:${config.email}">${config.email}</a>` : ''}.</p></div>
+<div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 30px"><a href="/tienda/" class="pk-pill">Volver a la tienda</a></div>
+</div>
+</section>
+</main>
+` +
+    end()
+  );
+}
+
 function page404() {
   return simplePage({
     path: '/404.html',
@@ -670,6 +701,7 @@ write('tienda/index.html', pageTienda());
 write('plantilla/index.html', pagePlantilla());
 write('ayuda/index.html', pageAyuda());
 write('404.html', page404());
+write('gracias/index.html', pageGracias());
 for (const p of data.productos) write(`producto/${p.slug}/index.html`, pageProducto(p));
 for (const [slug, title, description, body] of LEGAL)
   write(`legal/${slug}/index.html`, simplePage({ path: `/legal/${slug}/`, title, eyebrowText: 'Legal', description, body }));

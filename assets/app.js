@@ -45,8 +45,26 @@
     $('[data-bag-total]').textContent = unknown ? 'Por confirmar' : eur(total);
     var co = $('[data-checkout]');
     co.hidden = n === 0;
-    co.disabled = !CONFIG.checkoutUrl;
-    $('[data-checkout-note]').textContent = CONFIG.checkoutUrl ? '' : 'Tienda en modo demostración: los pagos todavía no están activos.';
+    co.disabled = !CONFIG.checkoutApi || unknown;
+    $('[data-checkout-note]').textContent = !CONFIG.checkoutApi
+      ? 'Tienda en modo demostración: los pagos todavía no están activos.'
+      : unknown ? 'Algún artículo de tu bolsa todavía no tiene precio.' : 'Pago seguro con Stripe: PayPal, Visa, Mastercard y más.';
+  }
+
+  function checkout(btn) {
+    var bag = load();
+    var items = Object.keys(bag).map(function (id) { return { id: id, qty: bag[id] }; });
+    var note = $('[data-checkout-note]');
+    btn.disabled = true; btn.textContent = 'Abriendo el pago…';
+    fetch(CONFIG.checkoutApi.replace(/\/$/, '') + '/checkout', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: items })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (d && d.url) { window.location.href = d.url; return; }
+      throw new Error(d && d.error);
+    }).catch(function (e) {
+      btn.disabled = false; btn.textContent = 'Finalizar compra';
+      note.textContent = (e && e.message) || 'No pudimos iniciar el pago. Inténtalo de nuevo.';
+    });
   }
 
   var lastFocus = null;
@@ -76,7 +94,7 @@
       }
     } else if (t.hasAttribute('data-bag-open')) openBag();
     else if (t.hasAttribute('data-bag-close')) closeBag();
-    else if (t.hasAttribute('data-checkout') && CONFIG.checkoutUrl) window.location.href = CONFIG.checkoutUrl;
+    else if (t.hasAttribute('data-checkout') && CONFIG.checkoutApi) checkout(t);
     else if (t.hasAttribute('data-print')) window.print();
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeBag(); });
@@ -178,6 +196,36 @@
       .then(function () { nf.hidden = true; $('[data-newsletter-done]').hidden = false; })
       .catch(function () { err.textContent = 'No pudimos enviar el formulario. Inténtalo de nuevo.'; err.hidden = false; });
   });
+
+  // ---------- página de gracias ----------
+  var gr = $('[data-gracias]');
+  if (gr) {
+    var sid = new URLSearchParams(location.search).get('session_id');
+    var show = function (sel) { $$('[data-gracias] > [data-estado]').forEach(function (el) { el.hidden = el.getAttribute('data-estado') !== sel; }); };
+    if (!sid || !CONFIG.checkoutApi) show('error');
+    else fetch(CONFIG.checkoutApi.replace(/\/$/, '') + '/pedido?session_id=' + encodeURIComponent(sid))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || !d.pagado) { show('pendiente'); return; }
+        try { localStorage.removeItem(KEY); } catch (e) {} render();
+        if (d.email) $('[data-gracias-email]').textContent = d.email;
+        var ul = $('[data-gracias-lista]');
+        d.productos.forEach(function (p) {
+          p.descargas.forEach(function (f) {
+            var li = document.createElement('li'); li.className = 'pk-bag-item';
+            var n = document.createElement('strong'); n.textContent = f.nombre; li.appendChild(n);
+            if (f.url) { var a = document.createElement('a'); a.href = f.url; a.className = 'pk-btn pk-small'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Descargar ↓'; li.appendChild(a); }
+            else { var s = document.createElement('span'); s.style.cssText = 'font-size:14px;color:#5d7087'; s.textContent = 'Te lo enviaremos por correo'; li.appendChild(s); }
+            ul.appendChild(li);
+          });
+        });
+        show('ok');
+      })
+      .catch(function () { show('error'); });
+  }
+
+  // ---------- tienda: pago cancelado ----------
+  if (new URLSearchParams(location.search).get('pago') === 'cancelado') setTimeout(openBag, 300);
 
   fetch('/assets/catalog.json').then(function (r) { return r.json(); }).then(function (c) { catalog = c; render(); }).catch(render);
   render();

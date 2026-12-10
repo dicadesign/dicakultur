@@ -1,0 +1,11 @@
+name = "dicakultur-pagos"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+SITIO = "https://dicakultur.com"
+TERMINOS = "no"
+
+# Secretos (se configuran en Cloudflare, nunca aquí):
+#   STRIPE_SECRET_KEY
+#   DESCARGAS

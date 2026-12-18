@@ -1,6 +1,6 @@
 {
-  "tiendaDemo": true,
-  "checkoutApi": "",
+  "tiendaDemo": false,
+  "checkoutApi": "https://dicakultur.maria-andrea.workers.dev",
   "email": "",
   "newsletterAction": "",
   "redes": {

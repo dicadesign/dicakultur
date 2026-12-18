@@ -27,7 +27,7 @@ Sube cada PDF a un lugar con enlace privado, por ejemplo Google Drive → «Cual
 
 1. Crea una cuenta en [dash.cloudflare.com](https://dash.cloudflare.com/sign-up).
 2. Ve a **Workers & Pages → Create → Import a repository**, conecta GitHub y elige **dicadesign/dicakultur**.
-   - **Project name**: `dicakultur-pagos`
+   - **Project name**: `dicakultur`
    - **Root directory** (o «Path»): `worker`
    - Pulsa **Deploy**.
 3. Cuando termine, abre el Worker → **Settings → Variables and Secrets** y añade dos **Secret**:
@@ -36,7 +36,7 @@ Sube cada PDF a un lugar con enlace privado, por ejemplo Google Drive → «Cual
      ```
      {"planner-semanal":"https://…","habitos-que-funcionan":"https://…","tu-dinero-con-claridad":"https://…","mentalidad-alemana-aplicada":"https://…","deep-work-toolkit":"https://…","tu-plan-de-crecimiento":"https://…"}
      ```
-4. Copia la dirección del Worker (algo como `https://dicakultur-pagos.TU-NOMBRE.workers.dev`) y envíamela. **Esta dirección sí la puedes compartir.**
+4. Copia la dirección del Worker (algo como `https://dicakultur.TU-NOMBRE.workers.dev`) y envíamela. **Esta dirección sí la puedes compartir.**
 
 ## 4. Lo que hago yo después
 

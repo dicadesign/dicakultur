@@ -1,5 +1,5 @@
 # Configuración del servidor de pago (Cloudflare Worker). Root directory en Cloudflare: worker
-name = "dicakultur-pagos"
+name = "dicakultur"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 

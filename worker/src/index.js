@@ -1,31 +1,24 @@
-// dica kultur · servidor de pago (Cloudflare Worker)
+// dica kultur · servidor (Cloudflare Worker, plan gratuito)
 //
-// POST /checkout          { items: [{ id, qty }] } -> { url }  (sesión de Stripe Checkout)
-// GET  /pedido?session_id  -> { pagado, email, productos: [{ nombre, descargas: [{ nombre, url }] }] }
+// Tienda:
+//   POST /checkout            { items: [{ id, qty }] } -> { url }  (sesión de Stripe Checkout)
+//   GET  /pedido?session_id    -> { pagado, email, productos: [{ nombre, descargas: [{ nombre, url }] }] }
+// Panel admin (en /admin):
+//   /api/...                  inicio de sesión con 2FA, contenido, fotos y publicación
+//   GET /api/exportar          contenido publicado (lo usa la web al generarse)
+//   GET /media/<archivo>       fotos subidas desde el panel
 //
-// Los precios salen SIEMPRE de data/productos.json (nunca del navegador).
+// Los precios salen SIEMPRE del contenido publicado (nunca del navegador).
 // Variables en Cloudflare (Settings → Variables and Secrets):
-//   STRIPE_SECRET_KEY  (secreto)  sk_test_... o sk_live_...
-//   DESCARGAS          (secreto)  JSON { "planner-semanal": "https://enlace-de-descarga", ... }
-//   SITIO              (texto)    https://dicakultur.com
-//   TERMINOS           (texto)    "si" para exigir aceptar las condiciones en Stripe (requiere URL de condiciones en Stripe)
+//   STRIPE_SECRET_KEY    (secreto)  sk_test_... o sk_live_...
+//   DESCARGAS            (secreto)  JSON { "planner-semanal": "https://enlace-de-descarga", ... }
+//   ADMIN_CLAVE_INICIAL  (secreto)  clave de un solo uso para crear la cuenta del panel
+//   GITHUB_TOKEN         (secreto)  token de GitHub para que «Publicar» actualice la web al momento
+//   SITIO                (texto)    https://dicakultur.com
+//   TERMINOS             (texto)    "si" para exigir aceptar las condiciones en Stripe
 
-import data from '../../data/productos.json';
-
-const productos = Object.fromEntries(data.productos.map((p) => [p.slug, p]));
-const paquetes = Object.fromEntries(data.paquetes.map((p) => [p.id, p]));
-
-function articulo(id) {
-  if (productos[id]) {
-    const p = productos[id];
-    return { id, nombre: p.nombre, precio: p.precio, descripcion: p.descripcion, incluye: [id] };
-  }
-  if (paquetes[id]) {
-    const pk = paquetes[id];
-    return { id, nombre: pk.nombre, precio: pk.precio, descripcion: pk.incluye.map((s) => productos[s].nombre).join(' + '), incluye: pk.incluye };
-  }
-  return null;
-}
+import { preparar, leerPublicado } from './db.js';
+import { api } from './admin.js';
 
 function cors(env, extra = {}) {
   return {
@@ -38,7 +31,27 @@ function cors(env, extra = {}) {
 }
 
 const json = (env, body, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: cors(env, { 'Content-Type': 'application/json; charset=utf-8' }) });
+  new Response(JSON.stringify(body), { status, headers: cors(env, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }) });
+
+async function catalogo(env) {
+  // Sin base de datos (todavía) se usa el catálogo publicado en la web.
+  const c = env.DB
+    ? await leerPublicado(env)
+    : await fetch(`${env.SITIO || 'https://dicakultur.com'}/assets/contenido.json`).then((r) => (r.ok ? r.json() : null));
+  const productos = c?.productos || {};
+  const paquetes = c?.paquetes || {};
+  const articulo = (id) => {
+    const p = Object.prototype.hasOwnProperty.call(productos, id) ? productos[id] : null;
+    if (p && p.activo !== false) return { id, nombre: p.nombre, precio: p.precio, descripcion: p.descripcion || '', incluye: [id] };
+    const pk = Object.prototype.hasOwnProperty.call(paquetes, id) ? paquetes[id] : null;
+    if (pk && pk.activo !== false) {
+      const inc = (pk.incluye || []).filter((s) => productos[s]);
+      return { id, nombre: pk.nombre, precio: pk.precio, descripcion: inc.map((s) => productos[s].nombre).join(' + '), incluye: inc };
+    }
+    return null;
+  };
+  return { productos, articulo };
+}
 
 async function stripe(env, method, path, params) {
   const res = await fetch(`https://api.stripe.com/v1/${path}`, {
@@ -60,6 +73,7 @@ async function crearCheckout(request, env) {
   const items = Array.isArray(entrada?.items) ? entrada.items : [];
   if (!items.length || items.length > 20) return json(env, { error: 'La bolsa está vacía.' }, 400);
 
+  const { articulo } = await catalogo(env);
   const sitio = env.SITIO || 'https://dicakultur.com';
   const p = new URLSearchParams();
   p.set('mode', 'payment');
@@ -79,12 +93,12 @@ async function crearCheckout(request, env) {
   items.forEach((it, i) => {
     const a = articulo(String(it?.id || ''));
     const qty = Math.max(1, Math.min(10, parseInt(it?.qty, 10) || 1));
-    if (!a || typeof a.precio !== 'number') throw Object.assign(new Error(`El artículo «${a ? a.nombre : it?.id}» todavía no está a la venta.`), { status: 400 });
+    if (!a || typeof a.precio !== 'number' || !(a.precio > 0)) throw Object.assign(new Error(`El artículo «${a ? a.nombre : it?.id}» todavía no está a la venta.`), { status: 400 });
     p.set(`line_items[${i}][quantity]`, String(qty));
     p.set(`line_items[${i}][price_data][currency]`, 'eur');
     p.set(`line_items[${i}][price_data][unit_amount]`, String(Math.round(a.precio * 100)));
     p.set(`line_items[${i}][price_data][product_data][name]`, a.nombre);
-    p.set(`line_items[${i}][price_data][product_data][description]`, `${a.descripcion} · Producto digital`);
+    p.set(`line_items[${i}][price_data][product_data][description]`, `${a.descripcion || a.nombre} · Producto digital`);
     ids.push(a.id);
   });
   p.set('metadata[articulos]', ids.join(',').slice(0, 490));
@@ -99,6 +113,7 @@ async function verPedido(request, env) {
   const s = await stripe(env, 'GET', `checkout/sessions/${id}`);
   if (s.payment_status !== 'paid') return json(env, { pagado: false });
 
+  const { productos, articulo } = await catalogo(env);
   let descargas = {};
   try { descargas = JSON.parse(env.DESCARGAS || '{}'); } catch { descargas = {}; }
   const lista = (s.metadata?.articulos || '').split(',').filter(Boolean);
@@ -106,24 +121,53 @@ async function verPedido(request, env) {
     const a = articulo(aid);
     return {
       nombre: a ? a.nombre : aid,
-      descargas: (a ? a.incluye : []).map((slug) => ({ nombre: productos[slug].nombre, url: descargas[slug] || null })),
+      descargas: (a ? a.incluye : []).map((slug) => ({ nombre: productos[slug]?.nombre || slug, url: descargas[slug] || null })),
     };
   });
   return json(env, { pagado: true, email: s.customer_details?.email || '', productos: productosPedido });
 }
 
+async function verMedia(env, nombre) {
+  if (!env.MEDIA || !/^[a-z0-9]{8,40}\.(webp|jpg|png|gif|pdf)$/.test(nombre)) return new Response('No encontrado', { status: 404 });
+  const { value, metadata } = await env.MEDIA.getWithMetadata(nombre, { type: 'arrayBuffer' });
+  if (!value) return new Response('No encontrado', { status: 404 });
+  return new Response(value, {
+    headers: {
+      'Content-Type': metadata?.tipo || 'application/octet-stream',
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
+      'Access-Control-Allow-Origin': '*',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    },
+  });
+}
+
 export default {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url);
-    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(env) });
-    if (!env.STRIPE_SECRET_KEY) return json(env, { error: 'Pagos no configurados todavía.' }, 503);
+    const url = new URL(request.url);
+    const { pathname } = url;
     try {
-      if (request.method === 'POST' && pathname === '/checkout') return await crearCheckout(request, env);
-      if (request.method === 'GET' && pathname === '/pedido') return await verPedido(request, env);
+      if (pathname === '/admin') return Response.redirect(`${url.origin}/admin/`, 301);
+      if (pathname.startsWith('/api/')) {
+        if (!env.DB) return json(env, { error: 'La base de datos todavía no está conectada.' }, 503);
+        await preparar(env);
+        return await api(request, env, url);
+      }
+      if (pathname.startsWith('/media/')) return await verMedia(env, pathname.slice(7));
+
+      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(env) });
+      if (pathname === '/checkout' || pathname === '/pedido') {
+        if (!env.STRIPE_SECRET_KEY) return json(env, { error: 'Pagos no configurados todavía.' }, 503);
+        if (request.method === 'POST' && pathname === '/checkout') return await crearCheckout(request, env);
+        if (request.method === 'GET' && pathname === '/pedido') return await verPedido(request, env);
+      }
       if (pathname === '/') return json(env, { ok: true });
+      if (env.ASSETS) return env.ASSETS.fetch(request);
       return json(env, { error: 'No encontrado.' }, 404);
     } catch (e) {
-      return json(env, { error: e.status === 400 ? e.message : 'No pudimos iniciar el pago. Inténtalo de nuevo.' }, e.status || 500);
+      if (e.status === 400) return json(env, { error: e.message }, 400);
+      console.error(e);
+      return json(env, { error: pathname === '/checkout' ? 'No pudimos iniciar el pago. Inténtalo de nuevo.' : 'Error del servidor. Inténtalo de nuevo.' }, 500);
     }
   },
 };

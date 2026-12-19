@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Respaldo: si el panel no puede avisar a GitHub, cada 15 min se mira si hay una publicación nueva.
+  schedule:
+    - cron: '*/15 * * * *'
 
 permissions:
   contents: read
@@ -12,22 +15,40 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      seguir: ${{ steps.mirar.outputs.seguir }}
     steps:
       - uses: actions/checkout@v4
+      - id: mirar
+        name: ¿Hay algo nuevo que publicar?
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "seguir=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          API=$(node -p "require('./data/config.json').contenidoApi || ''")
+          if [ -z "$API" ]; then echo "seguir=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          PANEL=$(curl -fsS --retry 2 "$API/api/version" | node -p "JSON.parse(require('fs').readFileSync(0)).version" || echo "")
+          WEB=$(curl -fsS "https://dicakultur.com/assets/version.json?t=$(date +%s)" | node -p "JSON.parse(require('fs').readFileSync(0)).version" || echo "")
+          echo "Panel: $PANEL · Web: $WEB"
+          if [ -n "$PANEL" ] && [ "$PANEL" != "$WEB" ]; then echo "seguir=true" >> "$GITHUB_OUTPUT"; else echo "seguir=false" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-node@v4
+        if: steps.mirar.outputs.seguir == 'true'
         with:
           node-version: 22
-      - run: node build.mjs
+      - if: steps.mirar.outputs.seguir == 'true'
+        run: node scripts/importar.mjs
+      - if: steps.mirar.outputs.seguir == 'true'
+        run: node build.mjs
       - uses: actions/upload-pages-artifact@v3
+        if: steps.mirar.outputs.seguir == 'true'
         with:
           path: _site
   deploy:
     needs: build
+    if: needs.build.outputs.seguir == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

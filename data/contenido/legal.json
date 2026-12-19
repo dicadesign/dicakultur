@@ -1,0 +1,29 @@
+{
+  "paginas": [
+    {
+      "slug": "aviso-legal",
+      "titulo": "Aviso legal",
+      "descripcion": "Información del titular del sitio (Impressum, obligatorio en Alemania según § 5 DDG).",
+      "texto": "**[PENDIENTE: completar con los datos reales.]**\n\n## Responsable\n\n[Nombre completo]  \n[Calle y número]  \n[Código postal y ciudad]  \n[País]\n\n## Contacto\n\nCorreo: [correo electrónico]  \nTeléfono: [opcional]\n\n## Datos fiscales\n\n[Número de IVA (USt-IdNr.) si aplica, o indicación de pequeña empresa (§ 19 UStG)]\n\n## Responsable del contenido\n\n[Nombre y dirección]"
+    },
+    {
+      "slug": "privacidad",
+      "titulo": "Política de privacidad",
+      "descripcion": "Cómo trata dica kultur tus datos personales.",
+      "texto": "**[PENDIENTE: completar. Recomendación: generar el texto con un generador conforme al RGPD/DSGVO y revisarlo.]**\n\n## Responsable del tratamiento\n\n[Nombre y dirección, ver aviso legal]\n\n## Alojamiento\n\nEste sitio está alojado en GitHub Pages (GitHub Inc.). [Describir los datos de acceso que registra el proveedor.]\n\n## Pagos\n\nLos pagos se procesan con Stripe. [Describir los datos que se comparten con Stripe y PayPal.]\n\n## Newsletter\n\n[Proveedor del newsletter, base legal (consentimiento), doble confirmación y baja.]\n\n## Bolsa de compra\n\nLa bolsa de compra se guarda solo en tu navegador (almacenamiento local). No usamos cookies de seguimiento.\n\n## Tus derechos\n\n[Acceso, rectificación, supresión, oposición, portabilidad, reclamación ante la autoridad.]",
+      "tituloCorto": "Privacidad"
+    },
+    {
+      "slug": "condiciones",
+      "titulo": "Condiciones de venta",
+      "descripcion": "Condiciones generales de venta de recursos digitales.",
+      "texto": "**[PENDIENTE: completar las condiciones de venta (AGB).]**\n\n## Ámbito\n\n[Texto]\n\n## Precios y pago\n\n[Texto]\n\n## Entrega digital\n\n[Texto]"
+    },
+    {
+      "slug": "desistimiento",
+      "titulo": "Derecho de desistimiento",
+      "descripcion": "Información sobre el derecho de desistimiento para contenido digital.",
+      "texto": "**[PENDIENTE: completar con el texto legal (Widerrufsbelehrung) para contenido digital.]**\n\n## Derecho de desistimiento\n\n[Texto]\n\n## Extinción anticipada para contenido digital\n\n[Texto]"
+    }
+  ]
+}

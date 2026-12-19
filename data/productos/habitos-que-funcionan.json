@@ -1,0 +1,25 @@
+{
+  "nombre": "Hábitos que funcionan",
+  "activo": true,
+  "orden": 2,
+  "categoria": "Mentalidad",
+  "precio": 19,
+  "descripcion": "Menos motivación. Más constancia.",
+  "imagen": "/assets/img/habitos-que-funcionan.webp",
+  "galeria": [],
+  "formato": "[PDF / plantilla digital]",
+  "entrega": "[Cómo y cuándo se recibe]",
+  "idioma": "Español",
+  "incluyeTitulo": "Todo lo que necesitas para crear constancia.",
+  "incluye": [
+    "[Sección o página 1]",
+    "[Sección o página 2]",
+    "[Sección o página 3]"
+  ],
+  "paraQuien": "Para quien quiere construir rutinas que se mantienen cuando la motivación baja.",
+  "relacionados": [
+    "tu-plan-de-crecimiento",
+    "planner-semanal",
+    "tu-dinero-con-claridad"
+  ]
+}

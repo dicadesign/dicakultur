@@ -1,0 +1,10 @@
+{
+  "nombre": "Paquete Claridad",
+  "activo": true,
+  "orden": 2,
+  "incluye": [
+    "tu-dinero-con-claridad",
+    "habitos-que-funcionan"
+  ],
+  "precio": null
+}

@@ -1,6 +1,6 @@
 # Activar los pagos con Stripe
 
-La web ya está preparada: la bolsa envía los productos a un pequeño servidor de pago (carpeta `worker/`). Ese servidor crea el pago en Stripe con los precios de `data/productos.json`, que nadie puede cambiar desde el navegador. Después del pago, el cliente llega a **dicakultur.com/gracias/** y descarga sus archivos.
+La web ya está preparada: la bolsa envía los productos a un pequeño servidor de pago (carpeta `worker/`). Ese servidor crea el pago en Stripe con los precios publicados desde el panel admin, que nadie puede cambiar desde el navegador. Después del pago, el cliente llega a **dicakultur.com/gracias/** y descarga sus archivos.
 
 Faltan 3 cosas que solo puedes hacer tú, porque son cuentas a tu nombre.
 

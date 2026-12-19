@@ -1,0 +1,25 @@
+{
+  "nombre": "Planner semanal",
+  "activo": true,
+  "orden": 1,
+  "categoria": "Productividad",
+  "precio": 12,
+  "descripcion": "Una semana con más intención.",
+  "imagen": "/assets/img/planner-semanal.webp",
+  "galeria": [],
+  "formato": "[PDF / plantilla digital]",
+  "entrega": "[Cómo y cuándo se recibe]",
+  "idioma": "Español",
+  "incluyeTitulo": "Todo lo que necesitas para tu semana.",
+  "incluye": [
+    "[Sección o página 1]",
+    "[Sección o página 2]",
+    "[Sección o página 3]"
+  ],
+  "paraQuien": "Para quien quiere vivir su semana con más intención: elegir prioridades, organizar su tiempo y avanzar sin agobio.",
+  "relacionados": [
+    "deep-work-toolkit",
+    "habitos-que-funcionan",
+    "tu-plan-de-crecimiento"
+  ]
+}

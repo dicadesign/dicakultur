@@ -1,0 +1,10 @@
+{
+  "nombre": "Paquete Organización",
+  "activo": true,
+  "orden": 1,
+  "incluye": [
+    "planner-semanal",
+    "deep-work-toolkit"
+  ],
+  "precio": null
+}

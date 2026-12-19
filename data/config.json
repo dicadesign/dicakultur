@@ -1,4 +1,6 @@
 {
+  "anuncio": "✳ APRENDE · MEJORA · VIVE ✳",
+  "lema": "Aprende. Mejora. Vive.",
   "tiendaDemo": false,
   "checkoutApi": "https://dicakultur.maria-andrea.workers.dev",
   "email": "",
@@ -8,5 +10,10 @@
     "TikTok": "",
     "YouTube": "",
     "Pinterest": ""
-  }
+  },
+  "busquedasPopulares": [
+    "Planner",
+    "Hábitos",
+    "Finanzas"
+  ]
 }

@@ -1,0 +1,15 @@
+{
+  "seo": {
+    "descripcion": "Pequeñas herramientas digitales para tu tiempo, tus hábitos, tu dinero y tu visión."
+  },
+  "titulo": "Tienda",
+  "intro": "Pequeñas herramientas digitales para tu tiempo, tus hábitos, tu dinero y tu visión.",
+  "buscarEtiqueta": "Buscar recursos",
+  "buscarEjemplo": "Ej.: planner, hábitos, finanzas",
+  "sinResultadosTitulo": "No encontramos recursos con esa búsqueda.",
+  "sinResultadosTexto": "Prueba con otra palabra o mira todos los temas.",
+  "paquetesEtiqueta": "Paquetes de aprendizaje",
+  "paquetesTitulo": "Juntos llegan más lejos.",
+  "paquetesIntro": "Recursos que se complementan, a mejor precio que por separado.",
+  "notaFinal": "¿Aún no sabes por dónde empezar? [Encuentra tu camino](/#finder) o [prueba la plantilla gratuita](/plantilla/)."
+}

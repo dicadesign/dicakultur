@@ -230,3 +230,14 @@
   fetch('/assets/catalog.json').then(function (r) { return r.json(); }).then(function (c) { catalog = c; render(); }).catch(render);
   render();
 })();
+
+// ---------- galería de producto ----------
+(function () {
+  var main = document.querySelector('[data-main-img]');
+  if (!main) return;
+  document.querySelectorAll('[data-thumb]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      main.src = b.getAttribute('data-thumb');
+    });
+  });
+})();

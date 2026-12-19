@@ -1,0 +1,10 @@
+{
+  "nombre": "Paquete Alemania",
+  "activo": true,
+  "orden": 3,
+  "incluye": [
+    "mentalidad-alemana-aplicada",
+    "tu-plan-de-crecimiento"
+  ],
+  "precio": null
+}

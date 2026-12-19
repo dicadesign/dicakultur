@@ -4,13 +4,17 @@ Sitio de [dicakultur.com](https://dicakultur.com), construido a partir del proto
 
 Es un sitio estático (HTML, CSS y un poco de JavaScript, sin dependencias). Se publica solo en GitHub Pages cada vez que se sube un cambio a la rama `main`.
 
+## Panel admin
+
+Lo normal es cambiar textos, fotos y productos desde el panel: https://dicakultur.maria-andrea.workers.dev/admin (ver [ADMIN.md](ADMIN.md)). Los archivos de `data/` son la copia inicial y el respaldo.
+
 ## Dónde cambiar cada cosa
 
 | Qué quieres cambiar | Archivo |
 | --- | --- |
-| Productos: nombre, precio, descripción, imagen, «Qué incluye», «Para quién es» | `data/productos.json` |
-| Paquetes y su precio (`"precio": null` muestra «[PRECIO]») | `data/productos.json` |
-| Recomendador «¿Qué recurso va contigo?» | `data/productos.json` → `recomendador` |
+| Productos: nombre, precio, descripción, imagen, «Qué incluye», «Para quién es» | `data/productos/<slug>.json` |
+| Paquetes y su precio (`"precio": null` muestra «[PRECIO]») | `data/paquetes/<id>.json` |
+| Textos e imágenes de cada página (incluido el recomendador) | `data/contenido/<página>.json` |
 | Correo de contacto, redes sociales, newsletter, enlace de pago, modo demostración | `data/config.json` |
 | Textos de las páginas | `build.mjs` |
 | Colores y estilos comunes | `assets/styles.css` |

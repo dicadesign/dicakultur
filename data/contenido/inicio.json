@@ -1,0 +1,89 @@
+{
+  "seo": {
+    "descripcion": "Ideas útiles para organizar tu tiempo, entender tu dinero y construir una vida con más intención. Estructura alemana. Alma latina."
+  },
+  "portada": {
+    "etiqueta": "Estructura alemana. Alma latina.",
+    "titulo1": "Aprende.",
+    "titulo2": "Mejora.",
+    "titulo3": "Vive.",
+    "intro": "Ideas útiles para organizar tu tiempo, entender tu dinero y construir una vida con más intención. Sin promesas vacías.",
+    "boton1": "Encuentra tu camino ✳",
+    "boton2": "Explorar la tienda ↗",
+    "imagen": "/assets/img/maria-andrea-hero.webp",
+    "imagenAlt": "María Andrea, creadora de dica kultur"
+  },
+  "objetivos": {
+    "etiqueta": "Empieza por lo que necesitas",
+    "titulo": "¿Qué quieres mejorar hoy?",
+    "tarjetas": [
+      { "icono": "◷", "titulo": "Mi tiempo", "texto": "Planifica tu semana con intención.", "color": "azul", "enlace": "/tienda/?cat=Productividad" },
+      { "icono": "✳", "titulo": "Mis hábitos", "texto": "Menos motivación. Más constancia.", "color": "lima", "enlace": "/tienda/?cat=Mentalidad" },
+      { "icono": "€", "titulo": "Mi dinero", "texto": "Un sistema sencillo para tomar el control.", "color": "amarillo", "enlace": "/tienda/?cat=Finanzas" },
+      { "icono": "↗", "titulo": "Mi visión", "texto": "Ideas prácticas, sin idealizaciones.", "color": "celeste", "enlace": "/tienda/?cat=Alemania" }
+    ]
+  },
+  "recomendador": {
+    "etiqueta": "Una experiencia personal",
+    "titulo": "¿Qué recurso va contigo?",
+    "intro": "Elige tu prioridad. Tu siguiente paso comienza aquí.",
+    "textoGratis": "¿Prefieres empezar gratis?",
+    "enlaceGratis": "Descarga la plantilla",
+    "opciones": [
+      { "etiqueta": "Organizar mi semana", "producto": "planner-semanal", "razon": "Ordenar tus prioridades es la base para todo lo demás." },
+      { "etiqueta": "Crear disciplina", "producto": "habitos-que-funcionan", "razon": "Para construir rutinas que se mantienen cuando la motivación baja." },
+      { "etiqueta": "Gestionar mi dinero", "producto": "tu-dinero-con-claridad", "razon": "Para ver a dónde va tu dinero y decidir con calma." },
+      { "etiqueta": "Aprender de Alemania", "producto": "mentalidad-alemana-aplicada", "razon": "Para llevar lo útil de la cultura alemana a tu día a día." }
+    ]
+  },
+  "seleccion": {
+    "etiqueta": "Selección dica kultur",
+    "titulo": "Pequeñas herramientas.\nGrandes cambios.",
+    "destacados": ["planner-semanal", "habitos-que-funcionan", "tu-dinero-con-claridad"]
+  },
+  "paquetes": {
+    "etiqueta": "Paquetes de aprendizaje",
+    "titulo": "Juntos llegan más lejos.",
+    "intro": "Recursos que se complementan, a mejor precio que por separado."
+  },
+  "cinta": {
+    "texto": "aprende ✳ mejora ✳ vive ✳ productividad ✳ hábitos ✳ finanzas ✳ cultura alemana ✳"
+  },
+  "gratis": {
+    "etiqueta": "Gratis, para comenzar",
+    "titulo": "Un buen primer paso no tiene por qué costar dinero.",
+    "texto": "La plantilla «Mi semana con intención» te ayuda a elegir tres prioridades, cuidar un hábito y anotar lo que aprendiste. Imprímela o guárdala como PDF.",
+    "boton": "Abrir plantilla gratis ↗"
+  },
+  "aprende": {
+    "etiqueta": "Aprende gratis",
+    "titulo": "Ideas para tu día a día",
+    "botonTexto": "Ver todo el contenido ↗",
+    "botonEnlace": "",
+    "articulos": [
+      { "tipo": "Video", "titulo": "La mentalidad alemana", "imagen": "/assets/img/mentalidad-alemana.webp", "imagenAlt": "Video: La mentalidad alemana", "enlace": "", "recurso": "mentalidad-alemana-aplicada" },
+      { "tipo": "Video", "titulo": "Éxito sobre ruedas", "imagen": "/assets/img/exito-sobre-ruedas.webp", "imagenAlt": "Video: Éxito sobre ruedas", "enlace": "", "recurso": "tu-plan-de-crecimiento" },
+      { "tipo": "Artículo", "titulo": "[Título del artículo]", "imagen": "/assets/img/puerta-de-brandeburgo.webp", "imagenAlt": "Puerta de Brandeburgo de noche", "enlace": "", "recurso": "" }
+    ]
+  },
+  "historia": {
+    "etiqueta": "Por María Andrea",
+    "titulo": "No necesitas otro gurú. Necesitas ideas que puedas aplicar.",
+    "texto": "dica kultur conecta la cultura alemana con el día a día de una comunidad latina curiosa, ambiciosa y práctica.",
+    "cita": "Hábitos, productividad, finanzas y cultura alemana, con ejemplos cotidianos y herramientas prácticas. Sin fórmulas mágicas.",
+    "boton": "Conoce la historia ↗",
+    "botonEnlace": "#historia",
+    "imagen": "/assets/img/maria-andrea-retrato.webp",
+    "imagenAlt": "Retrato de María Andrea"
+  },
+  "comunidad": {
+    "etiqueta": "Comunidad dica kultur",
+    "titulo": "Sigue aprendiendo con nosotros ✳",
+    "puntos": ["Ideas prácticas en tu correo, [frecuencia].", "Plantillas gratuitas antes que nadie.", "Aviso de nuevos recursos y paquetes."],
+    "newsletterTitulo": "Newsletter",
+    "consentimiento": "Quiero recibir el newsletter de dica kultur. Puedo darme de baja cuando quiera. Más información en la [política de privacidad](/legal/privacidad/).",
+    "boton": "Suscribirme ✳",
+    "graciasTitulo": "¡Gracias! ✳",
+    "graciasTexto": "Revisa tu correo y confirma tu suscripción."
+  }
+}

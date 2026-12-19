@@ -1,0 +1,26 @@
+{
+  "incluyeEtiqueta": "Qué incluye",
+  "paraQuienEtiqueta": "Para quién es",
+  "botonGratis": "Prueba gratis «Mi semana con intención» ↗",
+  "faqEtiqueta": "Antes de comprar",
+  "faqTitulo": "Preguntas frecuentes",
+  "faq": [
+    {
+      "pregunta": "¿Cómo recibo el recurso?",
+      "respuesta": "[Explica la entrega digital: enlace de descarga, correo de confirmación…]"
+    },
+    {
+      "pregunta": "¿Puedo imprimirlo?",
+      "respuesta": "[Respuesta]"
+    },
+    {
+      "pregunta": "¿Qué pasa si no me sirve?",
+      "respuesta": "[Condiciones de desistimiento para contenido digital]"
+    },
+    {
+      "pregunta": "¿Necesito algún programa especial?",
+      "respuesta": "[Respuesta]"
+    }
+  ],
+  "relacionadosTitulo": "También te puede interesar"
+}

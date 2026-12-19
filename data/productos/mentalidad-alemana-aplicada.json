@@ -1,0 +1,25 @@
+{
+  "nombre": "Mentalidad alemana aplicada",
+  "activo": true,
+  "orden": 4,
+  "categoria": "Alemania",
+  "precio": 29,
+  "descripcion": "Ideas prácticas, sin idealizaciones.",
+  "imagen": "/assets/img/mentalidad-alemana.webp",
+  "galeria": [],
+  "formato": "[PDF / plantilla digital]",
+  "entrega": "[Cómo y cuándo se recibe]",
+  "idioma": "Español",
+  "incluyeTitulo": "Lo útil de Alemania, para tu día a día.",
+  "incluye": [
+    "[Sección o página 1]",
+    "[Sección o página 2]",
+    "[Sección o página 3]"
+  ],
+  "paraQuien": "Para quien quiere llevar lo útil de la cultura alemana a su día a día.",
+  "relacionados": [
+    "tu-plan-de-crecimiento",
+    "deep-work-toolkit",
+    "tu-dinero-con-claridad"
+  ]
+}

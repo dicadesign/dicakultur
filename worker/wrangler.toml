@@ -1,4 +1,4 @@
-# Configuración del servidor de pago (Cloudflare Worker). Root directory en Cloudflare: worker
+# Configuración del servidor (Cloudflare Worker). Root directory en Cloudflare: worker
 name = "dicakultur"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
@@ -7,6 +7,16 @@ compatibility_date = "2026-12-01"
 SITIO = "https://dicakultur.com"
 TERMINOS = "no"
 
-# Secretos (se configuran en Cloudflare, nunca aquí):
-#   STRIPE_SECRET_KEY
-#   DESCARGAS
+# Base de datos del panel (D1) y almacén de fotos (KV), ambos en el plan gratuito.
+# Cloudflare los crea solos en el primer despliegue.
+[[d1_databases]]
+binding = "DB"
+
+[[kv_namespaces]]
+binding = "MEDIA"
+
+# Panel admin (archivos de public/admin/), servido en /admin/
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/media/*", "/checkout", "/pedido", "/admin"]

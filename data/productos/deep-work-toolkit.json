@@ -1,0 +1,25 @@
+{
+  "nombre": "Deep Work Toolkit",
+  "activo": true,
+  "orden": 5,
+  "categoria": "Productividad",
+  "precio": 15,
+  "descripcion": "Haz espacio para lo importante.",
+  "imagen": "/assets/img/puerta-de-brandeburgo.webp",
+  "galeria": [],
+  "formato": "[PDF / plantilla digital]",
+  "entrega": "[Cómo y cuándo se recibe]",
+  "idioma": "Español",
+  "incluyeTitulo": "Todo lo que necesitas para concentrarte.",
+  "incluye": [
+    "[Sección o página 1]",
+    "[Sección o página 2]",
+    "[Sección o página 3]"
+  ],
+  "paraQuien": "Para quien quiere hacer espacio para el trabajo que de verdad importa.",
+  "relacionados": [
+    "planner-semanal",
+    "habitos-que-funcionan",
+    "tu-plan-de-crecimiento"
+  ]
+}

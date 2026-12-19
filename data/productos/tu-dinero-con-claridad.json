@@ -1,0 +1,25 @@
+{
+  "nombre": "Tu dinero con claridad",
+  "activo": true,
+  "orden": 3,
+  "categoria": "Finanzas",
+  "precio": 24,
+  "descripcion": "Un sistema sencillo para tomar el control.",
+  "imagen": "/assets/img/tu-dinero-con-claridad.webp",
+  "galeria": [],
+  "formato": "[PDF / plantilla digital]",
+  "entrega": "[Cómo y cuándo se recibe]",
+  "idioma": "Español",
+  "incluyeTitulo": "Todo lo que necesitas para ordenar tu dinero.",
+  "incluye": [
+    "[Sección o página 1]",
+    "[Sección o página 2]",
+    "[Sección o página 3]"
+  ],
+  "paraQuien": "Para quien quiere ver a dónde va su dinero y decidir con calma.",
+  "relacionados": [
+    "habitos-que-funcionan",
+    "planner-semanal",
+    "mentalidad-alemana-aplicada"
+  ]
+}

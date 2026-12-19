@@ -80,7 +80,7 @@ function validar(tipo, id, d) {
 // ---------- publicación ----------
 
 async function dispararPublicacion(env) {
-  if (!env.GITHUB_TOKEN) return false;
+  if (!env.GITHUB_TOKEN) return { ok: false, motivo: 'sin-token' };
   const repo = env.GITHUB_REPO || 'dicadesign/dicakultur';
   const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/deploy.yml/dispatches`, {
     method: 'POST',
@@ -92,8 +92,10 @@ async function dispararPublicacion(env) {
     },
     body: JSON.stringify({ ref: 'main' }),
   });
-  if (!r.ok) console.error('GitHub', r.status, await r.text());
-  return r.ok;
+  if (r.ok) return { ok: true };
+  const detalle = (await r.text()).slice(0, 300);
+  console.error('GitHub', r.status, detalle);
+  return { ok: false, motivo: `GitHub ${r.status}`, detalle };
 }
 
 async function versionWeb(env) {
@@ -290,8 +292,8 @@ async function rutas(request, env, url) {
 
   if (m === 'POST' && ruta === '/publicar') {
     const r = await publicar(env);
-    const automatico = await dispararPublicacion(env);
-    return resp({ ...r, automatico });
+    const g = await dispararPublicacion(env);
+    return resp({ ...r, automatico: g.ok, motivo: g.motivo || null, detalle: g.detalle || null });
   }
 
   if (m === 'GET' && ruta === '/publicacion') {

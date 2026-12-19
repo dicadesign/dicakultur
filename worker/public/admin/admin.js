@@ -434,7 +434,9 @@ async function publicarCambios() {
     const r = await api('/publicar', { metodo: 'POST' });
     S.publicado = { version: r.version, fecha: r.fecha };
     S.sinPublicar = false;
-    aviso(r.automatico ? 'Publicando… la web se actualiza en 1–2 minutos.' : 'Guardado. La web se actualizará en los próximos 15 minutos.');
+    if (r.automatico) aviso('Publicando… la web se actualiza en 1–2 minutos.');
+    else if (r.motivo && r.motivo !== 'sin-token') aviso(`No se pudo avisar a GitHub (${r.motivo}). La web se actualizará en los próximos 15 minutos.`, true);
+    else aviso('Guardado. La web se actualizará en los próximos 15 minutos.');
     vigilarPublicacion(r.version, r.automatico ? 5 : 25);
   } catch (e) {
     S.publicando = false;

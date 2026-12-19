@@ -241,10 +241,45 @@ function pantallaAcceso(titulo, texto, ...cuerpo) {
   if (primero) primero.focus();
 }
 
+function svg(d) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const s = document.createElementNS(ns, 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('width', '20');
+  s.setAttribute('height', '20');
+  s.setAttribute('fill', 'none');
+  s.setAttribute('stroke', 'currentColor');
+  s.setAttribute('stroke-width', '1.8');
+  s.setAttribute('stroke-linecap', 'round');
+  s.setAttribute('stroke-linejoin', 'round');
+  s.setAttribute('aria-hidden', 'true');
+  for (const x of d) {
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', x);
+    s.append(p);
+  }
+  return s;
+}
+const OJO_ABIERTO = () => svg(['M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z']);
+const OJO_CERRADO = () => svg(['M3 3l18 18', 'M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1', 'M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7c1.8 0 3.4-.5 4.7-1.3', 'M9.9 9.9a3 3 0 0 0 4.2 4.2']);
+
 function campo(etq, input, ayuda) {
   const id = 'c' + Math.random().toString(36).slice(2, 9);
   input.id = id;
-  return h('div', { class: 'campo' }, h('label', { for: id }, etq), input, ayuda ? h('small', {}, ayuda) : null);
+  let control = input;
+  if (input.type === 'password') {
+    const ojo = h('button', { type: 'button', class: 'ojo', 'aria-label': 'Mostrar contraseña', title: 'Mostrar contraseña' }, OJO_ABIERTO());
+    ojo.addEventListener('click', () => {
+      const ver = input.type === 'password';
+      input.type = ver ? 'text' : 'password';
+      ojo.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña');
+      ojo.title = ojo.getAttribute('aria-label');
+      ojo.replaceChildren(ver ? OJO_CERRADO() : OJO_ABIERTO());
+      input.focus();
+    });
+    control = h('div', { class: 'con-ojo' }, input, ojo);
+  }
+  return h('div', { class: 'campo' }, h('label', { for: id }, etq), control, ayuda ? h('small', {}, ayuda) : null);
 }
 
 function pantallaEntrar() {

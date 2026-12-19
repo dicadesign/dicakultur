@@ -150,3 +150,7 @@ details.grupo-campos:not([open]) > summary { margin-bottom: 16px; }
   .item img, .item .sin-foto { width: 48px; height: 40px; }
   .item > .fila-botones { grid-column: 1 / -1; }
 }
+.con-ojo { position: relative; }
+.con-ojo input { padding-right: 46px; }
+.ojo { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 38px; height: 34px; border: 0; background: none; color: var(--suave); cursor: pointer; border-radius: 8px; display: grid; place-items: center; }
+.ojo:hover { color: var(--navy); background: #eef3f9; }

@@ -282,6 +282,36 @@ function campo(etq, input, ayuda) {
   return h('div', { class: 'campo' }, h('label', { for: id }, etq), control, ayuda ? h('small', {}, ayuda) : null);
 }
 
+function pantallaInvitacion(token) {
+  const usuario = h('input', { type: 'text', autocomplete: 'username', required: true });
+  const clave = h('input', { type: 'password', autocomplete: 'new-password', required: true, minlength: '12' });
+  const repetir = h('input', { type: 'password', autocomplete: 'new-password', required: true });
+  const error = h('p', { class: 'error', role: 'alert' });
+  const boton = h('button', { type: 'submit', class: 'btn btn-primario', style: 'width: 100%' }, 'Siguiente: activar 2FA');
+  const form = h('form', {}, error,
+    campo('Tu usuario', usuario, 'Por ejemplo, tu nombre o tu correo.'),
+    campo('Contraseña', clave, 'Mínimo 12 caracteres. Mejor una frase que puedas recordar.'),
+    campo('Repite la contraseña', repetir),
+    boton);
+  form.addEventListener('submit', accion(boton, async () => {
+    if (clave.value !== repetir.value) throw new Error('Las contraseñas no coinciden.');
+    const r = await api('/invitacion', { metodo: 'POST', datos: { token, usuario: usuario.value, clave: clave.value } });
+    history.replaceState(null, '', '/admin/');
+    pantallaActivar2fa(r);
+  }, error));
+  pantallaAcceso('Te han invitado al panel de dica kultur', 'Crea tu acceso: elige un usuario y una contraseña. Después activarás la verificación en dos pasos con tu móvil.', form);
+}
+
+async function abrirInvitacion(token) {
+  try {
+    await api('/invitacion?token=' + encodeURIComponent(token));
+    pantallaInvitacion(token);
+  } catch (e) {
+    pantallaAcceso('Invitación no válida', e.message,
+      h('a', { class: 'btn btn-primario', href: '/admin/', style: 'width: 100%' }, 'Ir al inicio de sesión'));
+  }
+}
+
 function pantallaEntrar() {
   const usuario = h('input', { type: 'text', autocomplete: 'username', required: true });
   const clave = h('input', { type: 'password', autocomplete: 'current-password', required: true });
@@ -483,9 +513,10 @@ function pintarPanel(contenido) {
     Object.entries(PAGINAS).map(([id, t]) => enlaceMenu('#/paginas/' + id, t, 'sub')),
     h('div', { class: 'grupo' }, 'General'),
     enlaceMenu('#/ajustes', 'Ajustes de la web'),
+    enlaceMenu('#/usuarios', 'Usuarios'),
     enlaceMenu('#/cuenta', 'Mi cuenta'),
     h('div', { class: 'pie' },
-      h('div', {}, 'Conectada como ', h('strong', {}, S.estado.usuario)),
+      h('div', {}, 'Sesión: ', h('strong', {}, S.estado.usuario)),
       h('button', { type: 'button', onclick: salir }, 'Cerrar sesión')));
   const barra = h('header', { class: 'barra' },
     h('div', { class: 'fila-botones' },
@@ -961,6 +992,77 @@ function vistaCuenta() {
   ];
 }
 
+// ======================= usuarios =======================
+
+function vistaUsuarios() {
+  const lista = h('div', { class: 'lista' }, h('p', {}, 'Cargando…'));
+  const nota = h('p', { style: 'color: var(--suave); margin: 0 0 14px' });
+  const cargar = async () => {
+    try {
+      const r = await api('/usuarios');
+      nota.textContent = r.invitacionesPendientes ? `Hay ${r.invitacionesPendientes} invitación(es) sin usar.` : '';
+      lista.replaceChildren(...r.usuarios.map((u) => h('div', { class: 'item' },
+        h('div', { class: 'sin-foto' }, '👤'),
+        h('div', {}, h('strong', {}, u.usuario, u.yo ? h('span', { class: 'etiqueta-estado' }, 'Tú') : null), h('span', {}, `Desde ${fecha(u.creado)}`)),
+        h('div', { class: 'fila-botones' }, u.yo ? null : h('button', { type: 'button', class: 'btn btn-chico btn-peligro', onclick: () => quitarUsuario(u).catch((e) => aviso(e.message, true)) }, 'Quitar acceso')))));
+    } catch (e) {
+      lista.replaceChildren(h('p', { class: 'error' }, e.message));
+    }
+  };
+  const pedirCodigo = (titulo, texto, boton, clase) => new Promise((resolver) => {
+    const input = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '11' });
+    modal(titulo, h('div', {}, h('p', {}, texto), campo('Código 2FA de tu móvil', input)),
+      [{ texto: 'Cancelar', valor: false }, { texto: boton, valor: true, clase }]).then((ok) => resolver(ok ? input.value : null));
+    setTimeout(() => input.focus(), 50);
+  });
+  const quitarUsuario = async (u) => {
+    const codigo = await pedirCodigo('¿Quitar el acceso?', `«${u.usuario}» ya no podrá entrar al panel. Se cierra su sesión al momento.`, 'Quitar acceso', 'btn-peligro');
+    if (codigo === null) return;
+    await api('/usuarios/' + u.id, { metodo: 'DELETE', datos: { codigo } });
+    aviso('Acceso quitado');
+    cargar();
+  };
+  const zona = h('div', {});
+  const invitar = h('button', { type: 'button', class: 'btn btn-primario' }, '+ Invitar a alguien');
+  invitar.addEventListener('click', async () => {
+    try {
+      const codigo = await pedirCodigo('Crear invitación', 'Se creará un enlace de un solo uso, válido 7 días. Quien lo abra podrá crear su propio usuario, contraseña y 2FA, con los mismos permisos que tú.', 'Crear enlace', 'btn-primario');
+      if (codigo === null) return;
+      const r = await api('/invitaciones', { metodo: 'POST', datos: { codigo } });
+      const enlace = h('input', { type: 'text', value: r.url, readonly: true, onclick: (e) => e.target.select() });
+      const copiar = h('button', { type: 'button', class: 'btn btn-amarillo' }, 'Copiar enlace');
+      copiar.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(r.url); aviso('Enlace copiado ✓'); } catch { enlace.select(); aviso('Selecciona el enlace y cópialo con Ctrl+C', true); }
+      });
+      zona.replaceChildren(h('div', { class: 'caja', style: 'border-color: var(--amarillo)' },
+        h('h3', {}, 'Enlace de invitación'),
+        h('p', { style: 'color: var(--suave)' }, `Envíalo por WhatsApp o correo a la persona invitada. Caduca el ${fecha(r.expira)} y solo sirve una vez. No lo compartas en público: quien lo tenga puede crear una cuenta.`),
+        h('div', { class: 'campo' }, enlace),
+        copiar));
+      cargar();
+    } catch (e) {
+      aviso(e.message, true);
+    }
+  });
+  const anular = h('button', { type: 'button', class: 'btn btn-chico' }, 'Anular invitaciones sin usar');
+  anular.addEventListener('click', accion(anular, async () => {
+    await api('/invitaciones', { metodo: 'DELETE' });
+    zona.replaceChildren();
+    aviso('Invitaciones anuladas');
+    cargar();
+  }));
+  cargar();
+  return [
+    h('div', { class: 'cabecera' },
+      h('div', {}, h('h1', {}, 'Usuarios'), h('p', {}, 'Personas que pueden entrar al panel.')),
+      invitar),
+    zona,
+    nota,
+    lista,
+    h('div', { style: 'margin-top: 16px' }, anular),
+  ];
+}
+
 // ======================= navegación =======================
 
 let hashAnterior = location.hash;
@@ -975,6 +1077,7 @@ function rutaActual() {
     case 'paginas': return vistaPagina(id);
     case 'ajustes': return vistaAjustes();
     case 'cuenta': return vistaCuenta();
+    case 'usuarios': return vistaUsuarios();
     default:
       location.replace('#/productos');
       return vistaProductos();
@@ -1017,6 +1120,8 @@ async function iniciar() {
     pantallaAcceso('No se pudo cargar el panel', e.message);
     return;
   }
+  const inv = location.hash.match(/^#\/invitacion\/([A-Za-z0-9_-]+)$/);
+  if (inv && !S.estado.usuario) return abrirInvitacion(inv[1]);
   if (!S.estado.configurado) return pantallaConfigurar();
   if (!S.estado.usuario) return S.estado.paso === '2fa' ? pantallaCodigo() : pantallaEntrar();
   try {

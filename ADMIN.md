@@ -40,6 +40,14 @@ Sin este paso, la web se actualiza sola en un máximo de unos 15 minutos despué
 5. **Generate token** y copia el valor (empieza por `github_pat_`).
 6. En Cloudflare (igual que en el paso 1) añade un **Secret** llamado `GITHUB_TOKEN` con ese valor. No lo pegues en ningún otro sitio.
 
+## Invitar a otra persona
+
+1. En el panel, abre **Usuarios** → **+ Invitar a alguien** y escribe tu código 2FA.
+2. Copia el enlace y envíaselo (WhatsApp, correo…). Sirve **una sola vez** y caduca a los **7 días**.
+3. La persona abre el enlace, crea su usuario y contraseña y activa su propio 2FA.
+
+Desde **Usuarios** también puedes **quitar el acceso** a alguien (se cierra su sesión al momento) o anular las invitaciones que no se han usado.
+
 ## Seguridad
 
 - Contraseña guardada cifrada (PBKDF2); nadie puede leerla, tampoco desde Cloudflare.

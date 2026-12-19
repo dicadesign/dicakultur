@@ -12,6 +12,7 @@ const ESQUEMA = [
   `CREATE TABLE IF NOT EXISTS recuperacion (usuario_id INTEGER NOT NULL, hash TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS intentos (clave TEXT NOT NULL, ts INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS intentos_ts ON intentos (ts)`,
+  `CREATE TABLE IF NOT EXISTS invitaciones (token_hash TEXT PRIMARY KEY, creado_por INTEGER NOT NULL, expira INTEGER NOT NULL, usada INTEGER NOT NULL DEFAULT 0)`,
 ];
 
 export const TIPOS = { producto: 'productos', paquete: 'paquetes', pagina: 'paginas', config: 'config' };

@@ -1,6 +1,6 @@
 // API del panel admin (todo bajo /api/).
 import {
-  aleatorio, iguales, hashClave, claveValida, nuevoSecretoTotp, verificarTotp, nuevosCodigosRecuperacion, hashRecuperacion,
+  aleatorio, iguales, sha256, hashClave, claveValida, nuevoSecretoTotp, verificarTotp, nuevosCodigosRecuperacion, hashRecuperacion,
   crearSesion, leerSesion, cerrarSesion, bloqueado, registrarFallo, limpiarFallos, verificarSegundoFactor, cookieSesion,
 } from './auth.js';
 import { TIPOS, PAGINAS, leerTodo, guardarDoc, borrarDoc, publicar, leerPublicado } from './db.js';
@@ -56,6 +56,28 @@ async function nuevosCodigos(env, usuarioId) {
   ]);
   return codigos;
 }
+
+// Crea el usuario (todavía sin 2FA) y la sesión para activar el 2FA.
+async function crearUsuarioPendiente(env, usuarioRaw, clave) {
+  const usuario = String(usuarioRaw || '').trim();
+  if (!/^[A-Za-z0-9._@-]{3,60}$/.test(usuario)) throw new Fallo(400, 'El usuario debe tener entre 3 y 60 caracteres (letras, números, punto, guion o @).');
+  const err = claveValida(clave);
+  if (err) throw new Fallo(400, err);
+  const existe = await env.DB.prepare('SELECT totp_activo FROM usuarios WHERE usuario = ?').bind(usuario).first();
+  if (existe?.totp_activo) throw new Fallo(409, 'Ese usuario ya existe. Elige otro.');
+  if (existe) await env.DB.prepare('DELETE FROM usuarios WHERE usuario = ? AND totp_activo = 0').bind(usuario).run();
+  const { sal, hash } = await hashClave(clave);
+  const secreto = nuevoSecretoTotp();
+  const r = await env.DB.prepare(
+    'INSERT INTO usuarios (usuario, clave_hash, clave_sal, totp_secreto, totp_activo, creado) VALUES (?, ?, ?, ?, 0, ?)'
+  )
+    .bind(usuario, hash, sal, secreto, new Date().toISOString())
+    .run();
+  const s = await crearSesion(env, r.meta.last_row_id, 'alta');
+  return resp({ secreto, otpauth: otpauth(usuario, secreto) }, 200, { 'Set-Cookie': s.cookie });
+}
+
+const INVITACION_DIAS = 7;
 
 // ---------- validación del contenido ----------
 
@@ -159,20 +181,28 @@ async function rutas(request, env, url) {
       await registrarFallo(env, ip(request), 'configurar');
       throw new Fallo(401, 'La clave inicial no es correcta.');
     }
-    const usuario = String(b.usuario || '').trim();
-    if (!/^[A-Za-z0-9._@-]{3,60}$/.test(usuario)) throw new Fallo(400, 'El usuario debe tener entre 3 y 60 caracteres (letras, números, punto, guion o @).');
-    const err = claveValida(b.clave);
-    if (err) throw new Fallo(400, err);
-    const { sal, hash } = await hashClave(b.clave);
-    const secreto = nuevoSecretoTotp();
     await env.DB.prepare('DELETE FROM usuarios WHERE totp_activo = 0').run();
-    const r = await env.DB.prepare(
-      'INSERT INTO usuarios (usuario, clave_hash, clave_sal, totp_secreto, totp_activo, creado) VALUES (?, ?, ?, ?, 0, ?)'
-    )
-      .bind(usuario, hash, sal, secreto, new Date().toISOString())
-      .run();
-    const s = await crearSesion(env, r.meta.last_row_id, 'alta');
-    return resp({ secreto, otpauth: otpauth(usuario, secreto) }, 200, { 'Set-Cookie': s.cookie });
+    return crearUsuarioPendiente(env, b.usuario, b.clave);
+  }
+
+  // --- aceptar una invitación (enlace de un solo uso) ---
+  if (ruta === '/invitacion') {
+    const b = m === 'POST' ? await leerJson(request) : { token: url.searchParams.get('token') };
+    const token = String(b.token || '');
+    if (!/^[A-Za-z0-9_-]{20,80}$/.test(token)) throw new Fallo(400, 'La invitación no es válida.');
+    if (await bloqueado(env, ip(request), 'invitacion')) throw new Fallo(429, 'Demasiados intentos. Espera 15 minutos.');
+    const th = await sha256('inv:' + token);
+    const inv = await env.DB.prepare('SELECT * FROM invitaciones WHERE token_hash = ?').bind(th).first();
+    if (!inv || inv.usada || inv.expira < Date.now()) {
+      await registrarFallo(env, ip(request), 'invitacion');
+      throw new Fallo(410, 'Esta invitación ya se usó o ha caducado. Pide una nueva.');
+    }
+    if (m === 'GET') return resp({ valida: true });
+    if (m === 'POST') {
+      const res = await crearUsuarioPendiente(env, b.usuario, b.clave);
+      await env.DB.prepare('UPDATE invitaciones SET usada = 1 WHERE token_hash = ?').bind(th).run();
+      return res;
+    }
   }
 
   if (m === 'POST' && ruta === '/configurar/2fa') {
@@ -245,6 +275,43 @@ async function rutas(request, env, url) {
     const b = await leerJson(request);
     if (!(await verificarSegundoFactor(env, sesion, b.codigo))) throw new Fallo(401, 'El código 2FA no es correcto.');
     return resp({ codigos: await nuevosCodigos(env, sesion.usuario_id) });
+  }
+
+  if (m === 'GET' && ruta === '/usuarios') {
+    const { results } = await env.DB.prepare('SELECT id, usuario, creado FROM usuarios WHERE totp_activo = 1 ORDER BY id').all();
+    const pend = await env.DB.prepare('SELECT COUNT(*) AS n FROM invitaciones WHERE usada = 0 AND expira > ?').bind(Date.now()).first();
+    return resp({ usuarios: results.map((u) => ({ ...u, yo: u.id === sesion.usuario_id })), invitacionesPendientes: pend.n });
+  }
+
+  if (m === 'POST' && ruta === '/invitaciones') {
+    const b = await leerJson(request);
+    if (!(await verificarSegundoFactor(env, sesion, b.codigo))) throw new Fallo(401, 'El código 2FA no es correcto.');
+    const token = [...aleatorio(24)].map((x) => x.toString(16).padStart(2, '0')).join('');
+    const expira = Date.now() + INVITACION_DIAS * 86400000;
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM invitaciones WHERE expira < ? OR usada = 1').bind(Date.now()),
+      env.DB.prepare('INSERT INTO invitaciones (token_hash, creado_por, expira) VALUES (?, ?, ?)').bind(await sha256('inv:' + token), sesion.usuario_id, expira),
+    ]);
+    return resp({ url: `${url.origin}/admin/#/invitacion/${token}`, expira: new Date(expira).toISOString() });
+  }
+
+  if (m === 'DELETE' && ruta === '/invitaciones') {
+    await env.DB.prepare('DELETE FROM invitaciones WHERE usada = 0').run();
+    return resp({ ok: true });
+  }
+
+  const quitar = ruta.match(/^\/usuarios\/(\d+)$/);
+  if (quitar && m === 'DELETE') {
+    const id = Number(quitar[1]);
+    if (id === sesion.usuario_id) throw new Fallo(400, 'No puedes quitar tu propio acceso.');
+    const b = await leerJson(request);
+    if (!(await verificarSegundoFactor(env, sesion, b.codigo))) throw new Fallo(401, 'El código 2FA no es correcto.');
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM sesiones WHERE usuario_id = ?').bind(id),
+      env.DB.prepare('DELETE FROM recuperacion WHERE usuario_id = ?').bind(id),
+      env.DB.prepare('DELETE FROM usuarios WHERE id = ?').bind(id),
+    ]);
+    return resp({ ok: true });
   }
 
   if (m === 'GET' && ruta === '/contenido') {

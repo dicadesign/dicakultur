@@ -15,5 +15,6 @@
     "Planner",
     "Hábitos",
     "Finanzas"
-  ]
+  ],
+  "contenidoApi": "https://dicakultur.maria-andrea.workers.dev"
 }

@@ -14,8 +14,32 @@ const ESQUEMA = [
   `CREATE TABLE IF NOT EXISTS recuperacion (usuario_id INTEGER NOT NULL, hash TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS intentos (clave TEXT NOT NULL, ts INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS intentos_ts ON intentos (ts)`,
+  `CREATE TABLE IF NOT EXISTS ajustes (clave TEXT PRIMARY KEY, valor TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS invitaciones (token_hash TEXT PRIMARY KEY, creado_por INTEGER NOT NULL, expira INTEGER NOT NULL, usada INTEGER NOT NULL DEFAULT 0)`,
 ];
+
+const MIGRACIONES = [`ALTER TABLE pedidos ADD COLUMN pais TEXT`];
+
+// Ajustes que se aplican al momento (no dependen de «Publicar»), como los impuestos.
+const AJUSTES_DEFECTO = { impuestos: { activo: false, precios: 'incluido', idEmpresas: true, codigoFiscal: 'txcd_10000000' } };
+let cacheAjustes = {};
+
+export async function leerAjuste(env, clave) {
+  const c = cacheAjustes[clave];
+  if (c && c.hasta > Date.now()) return c.valor;
+  await preparar(env);
+  const r = await env.DB.prepare('SELECT valor FROM ajustes WHERE clave = ?').bind(clave).first();
+  const valor = { ...(AJUSTES_DEFECTO[clave] || {}), ...(r ? JSON.parse(r.valor) : {}) };
+  cacheAjustes[clave] = { valor, hasta: Date.now() + 30000 };
+  return valor;
+}
+
+export async function guardarAjuste(env, clave, valor) {
+  await env.DB.prepare('INSERT INTO ajustes (clave, valor) VALUES (?, ?) ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor')
+    .bind(clave, JSON.stringify(valor))
+    .run();
+  delete cacheAjustes[clave];
+}
 
 export const TIPOS = { producto: 'productos', paquete: 'paquetes', pagina: 'paginas', config: 'config' };
 export const PAGINAS = ['inicio', 'tienda', 'producto', 'plantilla', 'ayuda', 'legal'];
@@ -27,6 +51,10 @@ export function preparar(env) {
   if (!listo) {
     listo = (async () => {
       await env.DB.batch([...ESQUEMA, ...ESQUEMA_PEDIDOS].map((s) => env.DB.prepare(s)));
+      // Columnas añadidas después de crear las tablas (falla sin problema si ya existen).
+      for (const s of MIGRACIONES) {
+        try { await env.DB.prepare(s).run(); } catch { /* ya existe */ }
+      }
       const hay = await env.DB.prepare('SELECT COUNT(*) AS n FROM docs').first();
       if (!hay.n) await sembrar(env);
     })().catch((e) => {

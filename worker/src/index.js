@@ -16,8 +16,10 @@
 //   GITHUB_TOKEN         (secreto)  token de GitHub para que «Publicar» actualice la web al momento
 //   SITIO                (texto)    https://dicakultur.com
 //   TERMINOS             (texto)    "si" para exigir aceptar las condiciones en Stripe
+//   IMPUESTOS            (texto)    "stripe" = Stripe Tax calcula el IVA según el país del comprador (requiere activarlo en Stripe)
+//   IVA_PRECIOS          (texto)    "incluido" (los precios ya llevan el IVA) o "anadido" (el IVA se suma al pagar)
 
-import { preparar, leerPublicado } from './db.js';
+import { preparar, leerPublicado, leerAjuste } from './db.js';
 import { api } from './admin.js';
 import { stripe } from './stripe.js';
 import { guardarSesion, EXPANDIR } from './pedidos.js';
@@ -76,6 +78,16 @@ async function crearCheckout(request, env) {
     'Al pagar, aceptas que la entrega del contenido digital comience de inmediato y reconoces que así pierdes tu derecho de desistimiento.'
   );
   if (env.TERMINOS === 'si') p.set('consent_collection[terms_of_service]', 'required');
+  // Ajustes del apartado «Impuestos» del panel (la variable IMPUESTOS=stripe sirve de respaldo).
+  const imp = env.DB ? await leerAjuste(env, 'impuestos').catch(() => ({})) : {};
+  const conImpuestos = imp.activo === true || env.IMPUESTOS === 'stripe';
+  if (conImpuestos) {
+    // Stripe Tax detecta el país del comprador (dirección de facturación) y aplica su IVA.
+    p.set('automatic_tax[enabled]', 'true');
+    p.set('billing_address_collection', 'required');
+    // Empresas con número de IVA de la UE: inversión del sujeto pasivo.
+    if (imp.idEmpresas !== false) p.set('tax_id_collection[enabled]', 'true');
+  }
 
   const ids = [];
   items.forEach((it, i) => {
@@ -87,6 +99,11 @@ async function crearCheckout(request, env) {
     p.set(`line_items[${i}][price_data][unit_amount]`, String(Math.round(a.precio * 100)));
     p.set(`line_items[${i}][price_data][product_data][name]`, a.nombre);
     p.set(`line_items[${i}][price_data][product_data][description]`, `${a.descripcion || a.nombre} · Producto digital`);
+    if (conImpuestos) {
+      // Servicios prestados por vía electrónica (productos digitales descargables).
+      p.set(`line_items[${i}][price_data][product_data][tax_code]`, imp.codigoFiscal || 'txcd_10000000');
+      p.set(`line_items[${i}][price_data][tax_behavior]`, (imp.precios || env.IVA_PRECIOS) === 'anadido' ? 'exclusive' : 'inclusive');
+    }
     ids.push(a.id);
   });
   p.set('metadata[articulos]', ids.join(',').slice(0, 490));

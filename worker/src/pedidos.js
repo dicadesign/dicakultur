@@ -7,7 +7,7 @@
 
 export const ESQUEMA_PEDIDOS = [
   `CREATE TABLE IF NOT EXISTS clientes (email TEXT PRIMARY KEY, nombre TEXT, telefono TEXT, pais TEXT, ciudad TEXT, codigo_postal TEXT, direccion TEXT, notas TEXT, creado TEXT NOT NULL, actualizado TEXT NOT NULL)`,
-  `CREATE TABLE IF NOT EXISTS pedidos (id TEXT PRIMARY KEY, fecha TEXT NOT NULL, cliente_email TEXT, subtotal REAL, descuento REAL NOT NULL DEFAULT 0, impuestos REAL NOT NULL DEFAULT 0, total REAL NOT NULL, moneda TEXT NOT NULL, estado TEXT NOT NULL, forma_pago TEXT, cupon TEXT, codigo_promocional TEXT, prueba INTEGER NOT NULL DEFAULT 0, numero_factura TEXT, factura_stripe TEXT, factura_url TEXT, pago_id TEXT, notas TEXT, creado TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS pedidos (id TEXT PRIMARY KEY, fecha TEXT NOT NULL, cliente_email TEXT, subtotal REAL, descuento REAL NOT NULL DEFAULT 0, impuestos REAL NOT NULL DEFAULT 0, total REAL NOT NULL, moneda TEXT NOT NULL, estado TEXT NOT NULL, forma_pago TEXT, cupon TEXT, codigo_promocional TEXT, pais TEXT, prueba INTEGER NOT NULL DEFAULT 0, numero_factura TEXT, factura_stripe TEXT, factura_url TEXT, pago_id TEXT, notas TEXT, creado TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS pedidos_fecha ON pedidos (fecha)`,
   `CREATE INDEX IF NOT EXISTS pedidos_cliente ON pedidos (cliente_email)`,
   `CREATE TABLE IF NOT EXISTS pedido_lineas (pedido_id TEXT NOT NULL, posicion INTEGER NOT NULL, articulo_id TEXT, nombre TEXT NOT NULL, cantidad INTEGER NOT NULL, precio_unitario REAL NOT NULL, total REAL NOT NULL, descuento REAL NOT NULL DEFAULT 0, PRIMARY KEY (pedido_id, posicion))`,
@@ -83,9 +83,9 @@ export async function guardarSesion(env, sesion, stripe = null) {
 
   stmts.push(
     env.DB.prepare(
-      `INSERT INTO pedidos (id, fecha, cliente_email, subtotal, descuento, impuestos, total, moneda, estado, forma_pago, cupon, codigo_promocional, prueba, numero_factura, factura_stripe, factura_url, pago_id, creado)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pagado', ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (id) DO UPDATE SET cliente_email = excluded.cliente_email, subtotal = excluded.subtotal, descuento = excluded.descuento, impuestos = excluded.impuestos, total = excluded.total,
+      `INSERT INTO pedidos (id, fecha, cliente_email, subtotal, descuento, impuestos, total, moneda, estado, forma_pago, cupon, codigo_promocional, pais, prueba, numero_factura, factura_stripe, factura_url, pago_id, creado)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pagado', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET cliente_email = excluded.cliente_email, subtotal = excluded.subtotal, descuento = excluded.descuento, impuestos = excluded.impuestos, total = excluded.total, pais = COALESCE(excluded.pais, pedidos.pais),
        forma_pago = COALESCE(excluded.forma_pago, pedidos.forma_pago), cupon = COALESCE(excluded.cupon, pedidos.cupon), codigo_promocional = COALESCE(excluded.codigo_promocional, pedidos.codigo_promocional),
        numero_factura = COALESCE(pedidos.numero_factura, excluded.numero_factura), factura_stripe = COALESCE(excluded.factura_stripe, pedidos.factura_stripe),
        factura_url = COALESCE(excluded.factura_url, pedidos.factura_url), pago_id = COALESCE(excluded.pago_id, pedidos.pago_id)`
@@ -101,6 +101,7 @@ export async function guardarSesion(env, sesion, stripe = null) {
       formaDePago(sesion.payment_intent),
       desc.cupon,
       desc.codigo,
+      dir.country || null,
       sesion.livemode ? 0 : 1,
       factura?.number || null,
       factura?.number || null,

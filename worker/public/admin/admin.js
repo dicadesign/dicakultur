@@ -512,6 +512,7 @@ function pintarPanel(contenido) {
     h('div', { class: 'grupo' }, 'Ventas'),
     enlaceMenu('#/pedidos', 'Pedidos'),
     enlaceMenu('#/clientes', 'Clientes'),
+    enlaceMenu('#/impuestos', 'Impuestos'),
     h('div', { class: 'grupo' }, 'Páginas'),
     Object.entries(PAGINAS).map(([id, t]) => enlaceMenu('#/paginas/' + id, t, 'sub')),
     h('div', { class: 'grupo' }, 'General'),
@@ -1235,6 +1236,132 @@ function vistaCliente(email) {
   return [h('a', { href: '#/clientes' }, '← Clientes'), cont];
 }
 
+// ======================= impuestos =======================
+
+const TIPOS_REGISTRO = { standard: 'Registro nacional', oss_union: 'OSS Unión (ventas a toda la UE)', oss_non_union: 'OSS no Unión', ioss: 'IOSS', simplified: 'Registro simplificado', small_seller: 'Pequeño vendedor' };
+
+function informeImpuestos(pedidos, { anio, trimestre, prueba }) {
+  const filas = {};
+  for (const p of pedidos) {
+    if (!prueba && p.prueba) continue;
+    const f = new Date(p.fecha);
+    if (anio && f.getFullYear() !== anio) continue;
+    if (trimestre && Math.floor(f.getMonth() / 3) + 1 !== trimestre) continue;
+    const pa = p.pais || p.cliente_pais || '—';
+    const r = (filas[pa] ||= { pais: pa, pedidos: 0, base: 0, iva: 0, total: 0 });
+    r.pedidos++;
+    r.iva += p.impuestos || 0;
+    r.total += p.total || 0;
+    r.base += (p.total || 0) - (p.impuestos || 0);
+  }
+  return Object.values(filas).sort((a, b) => b.total - a.total);
+}
+
+function vistaImpuestos() {
+  const estadoCaja = h('div', { class: 'caja' }, h('p', {}, 'Consultando Stripe…'));
+  const ajustesCaja = h('div', { class: 'caja' });
+  const informeCaja = h('div', { class: 'caja' }, h('h2', {}, 'Informe de IVA por país'), h('p', {}, 'Cargando pedidos…'));
+
+  const pintarEstado = (st) => {
+    if (!st) return estadoCaja.replaceChildren(h('h2', {}, 'Estado en Stripe'), h('p', {}, 'Stripe todavía no está conectado.'));
+    if (st.error) return estadoCaja.replaceChildren(h('h2', {}, 'Estado en Stripe'), h('p', { class: 'error' }, st.error));
+    const base = `https://dashboard.stripe.com/${st.prueba ? 'test/' : ''}`;
+    estadoCaja.replaceChildren(
+      h('h2', {}, 'Estado en Stripe ', st.estado === 'active' ? h('span', { class: 'etiqueta-estado' }, 'Listo') : h('span', { class: 'etiqueta-estado aviso' }, 'Falta configurar'),
+        st.prueba ? h('span', { class: 'etiqueta-estado off' }, 'Modo prueba') : null),
+      h('div', { class: 'cuadricula' },
+        h('div', { class: 'campo' }, h('span', { class: 'etiqueta' }, 'País de tu empresa'), h('span', {}, st.origen ? pais(st.origen) : 'Sin indicar')),
+        h('div', { class: 'campo' }, h('span', { class: 'etiqueta' }, 'Dónde cobras IVA'),
+          st.registros.length ? h('div', {}, st.registros.map((r) => h('div', {}, `${pais(r.pais)} · ${TIPOS_REGISTRO[r.tipo] || r.tipo || ''}`))) : h('span', {}, 'Ningún registro todavía'))),
+      st.estado !== 'active' && st.faltan.length ? h('p', { class: 'gris' }, 'Falta en Stripe: ' + st.faltan.join(', ')) : '',
+      h('p', { class: 'gris' }, 'Stripe solo cobra IVA en los países donde tengas un registro. Para vender a consumidores de toda la UE se usa el registro OSS de Alemania. En EE. UU. y Latinoamérica normalmente no hace falta hasta superar ciertos umbrales.'),
+      h('div', { class: 'fila-botones' },
+        h('a', { class: 'btn btn-chico', href: base + 'settings/tax', target: '_blank', rel: 'noopener' }, 'Configurar Stripe Tax ↗'),
+        h('a', { class: 'btn btn-chico', href: base + 'tax/registrations', target: '_blank', rel: 'noopener' }, 'Registros fiscales ↗')));
+  };
+
+  const pintarAjustes = (a, st) => {
+    const d = { ...a };
+    const radio = (valor, texto, ayuda) => h('label', { class: 'check', style: 'align-items: flex-start; font-weight: 500' },
+      h('input', { type: 'radio', name: 'precios', checked: d.precios === valor, onchange: () => { d.precios = valor; ensuciar(); } }),
+      h('span', {}, h('strong', {}, texto), h('br'), h('span', { class: 'gris' }, ayuda)));
+    const guardar = async () => {
+      const r = await api('/impuestos', { metodo: 'PUT', datos: d });
+      S.sucio = false;
+      document.querySelector('.pie-editor .sucio').textContent = '';
+      aviso(r.ajustes.activo ? 'Guardado ✓ El IVA se calcula ya en cada pago.' : 'Guardado ✓');
+    };
+    ajustesCaja.replaceChildren(
+      h('h2', {}, 'Ajustes'),
+      h('div', { class: 'campo' }, casilla(d, 'activo', 'Calcular el IVA según el país del comprador'),
+        h('small', {}, st?.estado === 'active' ? 'Se aplica al momento en la tienda, no hace falta publicar.' : 'Podrás activarlo cuando Stripe Tax esté configurado (ver arriba).')),
+      h('div', { class: 'campo' }, h('span', { class: 'etiqueta' }, 'Precios de la tienda'),
+        h('div', { class: 'checks' },
+          radio('incluido', 'Mis precios ya incluyen el IVA (recomendado)', 'El cliente paga siempre el precio que ve. Tú recibes menos neto en países con IVA más alto.'),
+          radio('anadido', 'El IVA se suma al pagar', 'El cliente ve el IVA de su país añadido en la página de pago.'))),
+      h('div', { class: 'campo' }, casilla(d, 'idEmpresas', 'Permitir que las empresas indiquen su número de IVA'),
+        h('small', {}, 'A empresas de otros países de la UE con número de IVA válido no se les cobra IVA (inversión del sujeto pasivo).')),
+      h('details', { style: 'margin-bottom: 14px' }, h('summary', {}, 'Avanzado'),
+        campo('Código fiscal de los productos (Stripe)', inputTexto(d, 'codigoFiscal'), 'txcd_10000000 = servicios prestados por vía electrónica (productos digitales). Consulta a tu asesor si tus productos llevan otro tipo.')),
+      pieEditor(guardar));
+  };
+
+  const pintarInforme = () => {
+    const hoy = new Date();
+    const f = { anio: hoy.getFullYear(), trimestre: Math.floor(hoy.getMonth() / 3) + 1, prueba: false };
+    const anios = [...new Set([hoy.getFullYear(), ...V.pedidos.map((p) => new Date(p.fecha).getFullYear())])].sort((a, b) => b - a);
+    const tablaCont = h('div', {});
+    const dibujar = () => {
+      const filas = informeImpuestos(V.pedidos, f);
+      if (!filas.length) return tablaCont.replaceChildren(h('p', { class: 'vacio-lista' }, 'No hay ventas en este periodo.'));
+      const sum = filas.reduce((s, r) => ({ pedidos: s.pedidos + r.pedidos, base: s.base + r.base, iva: s.iva + r.iva, total: s.total + r.total }), { pedidos: 0, base: 0, iva: 0, total: 0 });
+      tablaCont.replaceChildren(h('div', { class: 'tabla-scroll' }, h('table', { class: 'tabla' },
+        h('thead', {}, h('tr', {}, h('th', {}, 'País'), h('th', { class: 'num' }, 'Pedidos'), h('th', { class: 'num' }, 'Base imponible'), h('th', { class: 'num' }, 'IVA'), h('th', { class: 'num' }, 'Total'))),
+        h('tbody', {},
+          filas.map((r) => h('tr', {}, h('td', {}, pais(r.pais) || r.pais), h('td', { class: 'num' }, String(r.pedidos)), h('td', { class: 'num' }, dinero(r.base)), h('td', { class: 'num' }, dinero(r.iva)), h('td', { class: 'num' }, dinero(r.total)))),
+          h('tr', {}, h('td', {}, h('strong', {}, 'Total')), h('td', { class: 'num' }, h('strong', {}, String(sum.pedidos))), h('td', { class: 'num' }, h('strong', {}, dinero(sum.base))), h('td', { class: 'num' }, h('strong', {}, dinero(sum.iva))), h('td', { class: 'num' }, h('strong', {}, dinero(sum.total))))))));
+    };
+    const exportar = () => {
+      const num = (n) => Number(n || 0).toFixed(2).replace('.', ',');
+      const filas = [['País', 'Código', 'Pedidos', 'Base imponible', 'IVA', 'Total'], ...informeImpuestos(V.pedidos, f).map((r) => [pais(r.pais), r.pais, r.pedidos, num(r.base), num(r.iva), num(r.total)])];
+      const csv = '\ufeff' + filas.map((x) => x.join(';')).join('\r\n');
+      const a = h('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: `dicakultur-iva-${f.anio}${f.trimestre ? '-T' + f.trimestre : ''}.csv` });
+      document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    };
+    informeCaja.replaceChildren(
+      h('h2', {}, 'Informe de IVA por país'),
+      h('p', { class: 'gris', style: 'margin-top: 0' }, 'Útil para la declaración trimestral OSS. Revísalo siempre con tu asesor fiscal y compáralo con los informes de Stripe Tax.'),
+      h('div', { class: 'fila-botones', style: 'margin-bottom: 14px' },
+        h('select', { 'aria-label': 'Año', style: 'width: auto', onchange: (e) => { f.anio = Number(e.target.value); dibujar(); } }, anios.map((a) => h('option', { value: a, selected: a === f.anio }, a))),
+        h('select', { 'aria-label': 'Periodo', style: 'width: auto', onchange: (e) => { f.trimestre = Number(e.target.value); dibujar(); } },
+          h('option', { value: '0' }, 'Año completo'), [1, 2, 3, 4].map((q) => h('option', { value: q, selected: q === f.trimestre }, `Trimestre ${q}`))),
+        h('label', { class: 'check', style: 'font-weight: 500' }, h('input', { type: 'checkbox', onchange: (e) => { f.prueba = e.target.checked; dibujar(); } }), 'Incluir pagos de prueba'),
+        h('button', { type: 'button', class: 'btn btn-chico', onclick: exportar }, 'Exportar a Excel')),
+      tablaCont);
+    dibujar();
+  };
+
+  (async () => {
+    try {
+      const r = await api('/impuestos');
+      pintarEstado(r.stripe);
+      pintarAjustes(r.ajustes, r.stripe);
+    } catch (e) {
+      estadoCaja.replaceChildren(h('p', { class: 'error' }, e.message));
+    }
+    try {
+      await cargarVentas(true);
+      pintarInforme();
+    } catch (e) {
+      informeCaja.replaceChildren(h('p', { class: 'error' }, e.message));
+    }
+  })();
+  return [
+    h('div', { class: 'cabecera' }, h('div', {}, h('h1', {}, 'Impuestos'), h('p', {}, 'IVA según el país de quien compra, calculado por Stripe Tax.'))),
+    estadoCaja, ajustesCaja, informeCaja,
+  ];
+}
+
 // ======================= usuarios =======================
 
 function vistaUsuarios() {
@@ -1322,6 +1449,7 @@ function rutaActual() {
     case 'cuenta': return vistaCuenta();
     case 'usuarios': return vistaUsuarios();
     case 'pedidos': return vistaPedidos();
+    case 'impuestos': return vistaImpuestos();
     case 'clientes': return id ? vistaCliente(decodeURIComponent(id)) : vistaClientes();
     default:
       location.replace('#/productos');

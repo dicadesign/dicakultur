@@ -47,6 +47,17 @@ Sin este paso, la web se actualiza sola en un máximo de unos 15 minutos despué
 - Los pedidos entran solos al volver el cliente a la página de «gracias», y con **Actualizar desde Stripe** se recoge cualquiera que faltara. Stripe sigue siendo el registro oficial de los cobros.
 - Los bonos/códigos de descuento se crean en Stripe (Productos → Cupones → Códigos promocionales); el cliente los escribe al pagar.
 
+## Impuestos (IVA según el país del comprador)
+
+En **Ventas → Impuestos**. El IVA lo calcula **Stripe Tax** según la dirección que el cliente indica al pagar.
+
+1. En Stripe → **Settings → Tax**: indica la dirección de tu empresa y añade tus **registros** (por ejemplo, Alemania + OSS de la UE).
+2. Cuando el panel muestre «Listo», activa **Calcular el IVA según el país del comprador** y guarda. Se aplica al instante, sin publicar.
+3. Elige si tus precios **ya incluyen el IVA** (recomendado) o si el IVA **se suma al pagar**.
+4. El **Informe de IVA por país** agrupa los pedidos por trimestre y país, para la declaración OSS. Se puede exportar a Excel.
+
+Coste: Stripe Tax cobra 0,5 % por transacción donde calcula impuestos. Consulta siempre con tu asesor fiscal (p. ej. Kleinunternehmer, umbral de 10.000 € en la UE).
+
 ## Invitar a otra persona
 
 1. En el panel, abre **Usuarios** → **+ Invitar a alguien** y escribe tu código 2FA.

@@ -5,6 +5,7 @@ import {
 } from './auth.js';
 import { stripe } from './stripe.js';
 import { sincronizar, listarPedidos, listarClientes } from './pedidos.js';
+import { leerAjuste, guardarAjuste } from './db.js';
 import { TIPOS, PAGINAS, leerTodo, guardarDoc, borrarDoc, publicar, leerPublicado } from './db.js';
 
 const MAX_DOC = 300 * 1024;
@@ -314,6 +315,45 @@ async function rutas(request, env, url) {
       env.DB.prepare('DELETE FROM usuarios WHERE id = ?').bind(id),
     ]);
     return resp({ ok: true });
+  }
+
+  // ---------- impuestos ----------
+  if (m === 'GET' && ruta === '/impuestos') {
+    const ajustes = await leerAjuste(env, 'impuestos');
+    let estado = null;
+    if (env.STRIPE_SECRET_KEY) {
+      try {
+        const s = await stripe(env, 'GET', 'tax/settings');
+        const r = await stripe(env, 'GET', 'tax/registrations?status=active&limit=100');
+        estado = {
+          estado: s.status,
+          faltan: s.status_details?.pending?.missing_fields || [],
+          origen: s.head_office?.address?.country || null,
+          registros: r.data.map((x) => ({ pais: x.country, tipo: x.country_options?.[x.country.toLowerCase()]?.type || null, desde: x.active_from })),
+          prueba: env.STRIPE_SECRET_KEY.startsWith('sk_test_'),
+        };
+      } catch (e) {
+        estado = { error: e.message };
+      }
+    }
+    return resp({ ajustes, stripe: estado });
+  }
+  if (m === 'PUT' && ruta === '/impuestos') {
+    const b = await leerJson(request);
+    const nuevo = {
+      activo: b.activo === true,
+      precios: b.precios === 'anadido' ? 'anadido' : 'incluido',
+      idEmpresas: b.idEmpresas !== false,
+      codigoFiscal: /^txcd_\d{8}$/.test(b.codigoFiscal || '') ? b.codigoFiscal : 'txcd_10000000',
+    };
+    if (nuevo.activo) {
+      // Sin la configuración de Stripe Tax el pago fallaría: se comprueba antes de activarlo.
+      let s;
+      try { s = await stripe(env, 'GET', 'tax/settings'); } catch (e) { throw new Fallo(502, 'No se pudo comprobar Stripe: ' + e.message); }
+      if (s.status !== 'active') throw new Fallo(400, 'Primero termina de configurar Stripe Tax (dirección de tu empresa y registros fiscales). Si no, los pagos fallarían.');
+    }
+    await guardarAjuste(env, 'impuestos', nuevo);
+    return resp({ ok: true, ajustes: nuevo });
   }
 
   // ---------- clientes y pedidos ----------

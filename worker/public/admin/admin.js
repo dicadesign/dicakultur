@@ -1782,7 +1782,8 @@ function crearMapa() {
 
   const texto = (m) => {
     const total = m.visitantes + m.pagando;
-    return `${m.ciudad || pais(m.pais) || 'Desconocido'}${total > 1 ? ` · ${total}` : ''}`;
+    const lugar = [m.ciudad, pais(m.pais)].filter(Boolean).join(', ') || 'Ubicación desconocida';
+    return `${lugar}${total > 1 ? ` · ${total}` : ''}`;
   };
   const detalle = (m) => `${[m.ciudad, m.region, pais(m.pais)].filter(Boolean).join(' · ') || 'Ubicación aproximada'}: ${m.visitantes} ${m.visitantes === 1 ? 'visitante' : 'visitantes'}${m.pagando ? `, ${m.pagando} en el pago` : ''}`;
 
@@ -1841,11 +1842,9 @@ function crearMapa() {
         mapa.on('style.load', () => {
           cargado = true;
           try { mapa.setProjection({ type: 'globe' }); } catch { /* versión sin globo: mapa plano */ }
-          // Nombres en español cuando existen.
+          // Sin nombres ni iconos del mapa base: solo se ven los lugares de quien está conectado.
           for (const capa of mapa.getStyle().layers) {
-            if (capa.type === 'symbol' && mapa.getLayoutProperty(capa.id, 'text-field')) {
-              mapa.setLayoutProperty(capa.id, 'text-field', ['coalesce', ['get', 'name:es'], ['get', 'name:latin'], ['get', 'name']]);
-            }
+            if (capa.type === 'symbol') mapa.setLayoutProperty(capa.id, 'visibility', 'none');
           }
           ponerPuntos(pendientes);
         });

@@ -26,7 +26,7 @@ const ESQUEMA_STATS_2 = [
 ];
 export const ESQUEMA_STATS = [...ESQUEMA_STATS_BASE, ...ESQUEMA_STATS_2];
 
-const TIPOS = new Set(['vista', 'bolsa', 'pago', 'plantilla', 'tiempo', 'busqueda', 'fuera']);
+const TIPOS = new Set(['vista', 'bolsa', 'pago', 'plantilla', 'tiempo', 'busqueda', 'fuera', 'activo']);
 const BOTS = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|curl|wget|python|node-fetch|axios|monitor|uptime/i;
 const DIAS_GUARDADOS = 400;
 
@@ -173,6 +173,9 @@ export async function registrarEvento(request, env, cuerpo) {
     if (!texto) return;
   }
   const esVista = b.t === 'vista';
+  const conUbicacion = esVista || b.t === 'pago' || b.t === 'activo';
+  // El latido «activo» guarda también ciudad y país para el Live-View.
+  const conLugar = esVista || b.t === 'activo';
 
   await env.DB.prepare(
     `INSERT INTO visitas (dia, tipo, ruta, producto, origen, campana, pais, dispositivo, visitante, so, navegador, region, ciudad, idioma, pantalla, hora, semana, valor, texto, ts, lat, lon)
@@ -180,11 +183,11 @@ export async function registrarEvento(request, env, cuerpo) {
   ).bind(
     dia, b.t, ruta, producto, origen, esVista ? campana : null, cf.country || null, dispositivoDe(ua), visitante,
     esVista ? sistemaDe(ua) : null, esVista ? navegadorDe(ua) : null,
-    esVista ? limpiar(cf.region, 60) : null, esVista ? limpiar(cf.city, 60) : null,
+    conLugar ? limpiar(cf.region, 60) : null, conLugar ? limpiar(cf.city, 60) : null,
     esVista ? idiomaDe(b.l) : null, esVista ? pantallaDe(b.w) : null,
     hora, semana, valor, texto, Date.now(),
     // Ubicación aproximada (ciudad, redondeada a ~10 km) solo para el Live-View.
-    esVista || b.t === 'pago' ? coord(cf.latitude) : null, esVista || b.t === 'pago' ? coord(cf.longitude) : null,
+    conUbicacion ? coord(cf.latitude) : null, conUbicacion ? coord(cf.longitude) : null,
   ).run();
 
   // De vez en cuando se borran las visitas de hace más de 400 días.
@@ -318,9 +321,9 @@ export async function informeLive(env, url) {
   const desdeHoy = `${dia}T00:00:00`;
   const [actuales, puntos, paginas, comportamiento, compras10, minutos, hoyV, hoyP, lugares, productos] = await Promise.all([
     env.DB.prepare('SELECT COUNT(DISTINCT visitante) AS n FROM visitas WHERE ts > ?').bind(hace5).first(),
-    todas(env, `SELECT lat, lon, MAX(ciudad) AS ciudad, MAX(region) AS region, MAX(pais) AS pais, COUNT(DISTINCT CASE WHEN tipo = 'vista' THEN visitante END) AS visitantes, COUNT(DISTINCT CASE WHEN tipo = 'pago' THEN visitante END) AS pagando
-                FROM visitas WHERE ts > ? AND lat IS NOT NULL AND tipo IN ('vista', 'pago') GROUP BY lat, lon`, hace10),
-    todas(env, `SELECT ruta, COUNT(*) AS visitantes FROM (SELECT visitante, ruta, MAX(ts) FROM visitas WHERE tipo = 'vista' AND ts > ? GROUP BY visitante) GROUP BY ruta ORDER BY visitantes DESC LIMIT 10`, hace5),
+    todas(env, `SELECT lat, lon, MAX(ciudad) AS ciudad, MAX(region) AS region, MAX(pais) AS pais, COUNT(DISTINCT CASE WHEN tipo IN ('vista', 'activo') THEN visitante END) AS visitantes, COUNT(DISTINCT CASE WHEN tipo = 'pago' THEN visitante END) AS pagando
+                FROM visitas WHERE ts > ? AND lat IS NOT NULL AND tipo IN ('vista', 'activo', 'pago') GROUP BY lat, lon`, hace5),
+    todas(env, `SELECT ruta, COUNT(*) AS visitantes FROM (SELECT visitante, ruta, MAX(ts) FROM visitas WHERE tipo IN ('vista', 'activo') AND ts > ? GROUP BY visitante) GROUP BY ruta ORDER BY visitantes DESC LIMIT 10`, hace5),
     todas(env, `SELECT tipo, COUNT(DISTINCT visitante) AS n FROM visitas WHERE ts > ? AND tipo IN ('bolsa', 'pago') GROUP BY tipo`, hace10),
     env.DB.prepare(`SELECT COUNT(*) AS n FROM pedidos WHERE estado = 'pagado' AND fecha >= ? AND (? OR prueba = 0)`).bind(new Date(hace10).toISOString(), prueba ? 1 : 0).first(),
     todas(env, `SELECT CAST(ts / 60000 AS INTEGER) AS minuto, COUNT(DISTINCT visitante) AS n FROM visitas WHERE ts > ? GROUP BY minuto`, hace60),

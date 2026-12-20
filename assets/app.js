@@ -22,6 +22,13 @@
     var ref = '';
     try { ref = document.referrer && new URL(document.referrer).host !== location.host ? document.referrer : (document.referrer ? location.origin : ''); } catch (e) {}
     track('vista', { ref: ref, u: q.get('utm_source'), c: q.get('utm_campaign'), p: m && m[1], l: navigator.language, w: window.screen && screen.width });
+    // Latido cada minuto mientras la página está a la vista (para el Live-View; máx. 30 minutos).
+    var latidos = 0;
+    var latido = setInterval(function () {
+      if (document.visibilityState !== 'visible') return;
+      if (++latidos > 30) { clearInterval(latido); return; }
+      track('activo');
+    }, 60000);
     // Tiempo que la página estuvo visible (se envía al salir).
     var visible = 0, desde = document.visibilityState === 'visible' ? Date.now() : 0, enviado = false;
     document.addEventListener('visibilitychange', function () {

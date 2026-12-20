@@ -501,24 +501,46 @@ function enlaceMenu(href, texto, clase = '') {
   return h('a', { href, class: (activo ? 'activo ' : '') + clase }, texto);
 }
 
+// Grupos del menú lateral plegables. Se abre solo el grupo de la sección actual
+// y los que la persona dejó abiertos (se recuerda en este navegador).
+function gruposAbiertos() {
+  try { return JSON.parse(localStorage.getItem('dk-menu') || '[]'); } catch { return []; }
+}
+function grupoMenu(id, titulo, enlaces) {
+  const activo = enlaces.some((a) => a.classList.contains('activo'));
+  const det = h('details', { class: 'grupo-menu', open: activo || gruposAbiertos().includes(id) },
+    h('summary', { class: 'grupo' }, titulo), ...enlaces);
+  // Solo se recuerda lo que la persona abre o cierra con un clic (el evento
+  // toggle también salta al crear un grupo ya abierto).
+  let porClic = false;
+  det.firstChild.addEventListener('click', () => { porClic = true; });
+  det.addEventListener('toggle', () => {
+    if (!porClic) return;
+    porClic = false;
+    const lista = gruposAbiertos().filter((g) => g !== id);
+    if (det.open) lista.push(id);
+    try { localStorage.setItem('dk-menu', JSON.stringify(lista)); } catch { /* sin almacenamiento */ }
+  });
+  return det;
+}
+
 function pintarPanel(contenido) {
   const panel = h('div', { class: 'panel' });
   const cerrarMenu = () => panel.classList.remove('menu-abierto');
   const lateral = h('nav', { class: 'lateral', 'aria-label': 'Secciones', onclick: (e) => e.target.tagName === 'A' && cerrarMenu() },
     h('div', { class: 'logo' }, 'dica ', h('i', {}, 'kultur'), h('b', {}, '✳'), h('small', {}, 'PANEL')),
-    h('div', { class: 'grupo' }, 'Tienda'),
-    enlaceMenu('#/productos', 'Productos'),
-    enlaceMenu('#/paquetes', 'Paquetes'),
-    h('div', { class: 'grupo' }, 'Ventas'),
-    enlaceMenu('#/pedidos', 'Pedidos'),
-    enlaceMenu('#/clientes', 'Clientes'),
-    enlaceMenu('#/impuestos', 'Impuestos'),
-    h('div', { class: 'grupo' }, 'Páginas'),
-    Object.entries(PAGINAS).map(([id, t]) => enlaceMenu('#/paginas/' + id, t, 'sub')),
-    h('div', { class: 'grupo' }, 'General'),
-    enlaceMenu('#/ajustes', 'Ajustes de la web'),
-    enlaceMenu('#/usuarios', 'Usuarios'),
-    enlaceMenu('#/cuenta', 'Mi cuenta'),
+    grupoMenu('tienda', 'Tienda', [
+      enlaceMenu('#/productos', 'Productos'),
+      enlaceMenu('#/paquetes', 'Paquetes')]),
+    grupoMenu('ventas', 'Ventas', [
+      enlaceMenu('#/pedidos', 'Pedidos'),
+      enlaceMenu('#/clientes', 'Clientes'),
+      enlaceMenu('#/impuestos', 'Impuestos')]),
+    grupoMenu('paginas', 'Páginas', Object.entries(PAGINAS).map(([id, t]) => enlaceMenu('#/paginas/' + id, t, 'sub'))),
+    grupoMenu('general', 'General', [
+      enlaceMenu('#/ajustes', 'Ajustes de la web'),
+      enlaceMenu('#/usuarios', 'Usuarios'),
+      enlaceMenu('#/cuenta', 'Mi cuenta')]),
     h('div', { class: 'pie' },
       h('div', {}, 'Sesión: ', h('strong', {}, S.estado.usuario)),
       h('button', { type: 'button', onclick: salir }, 'Cerrar sesión')));

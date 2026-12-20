@@ -80,6 +80,12 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--amarillo); 
 .lateral a:hover { background: rgba(255,255,255,.08); color: #fff; }
 .lateral a.activo { background: var(--amarillo); color: var(--navy); font-weight: 700; }
 .lateral .grupo { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #8fa6c4; padding: 16px 12px 4px; }
+.lateral summary.grupo { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; border-radius: 8px; user-select: none; }
+.lateral summary.grupo::-webkit-details-marker { display: none; }
+.lateral summary.grupo::after { content: '▸'; font-size: 13px; letter-spacing: 0; transition: transform .15s; }
+.lateral details[open] > summary.grupo::after { transform: rotate(90deg); }
+.lateral summary.grupo:hover { color: #fff; }
+.lateral summary.grupo:focus-visible { outline: 2px solid var(--amarillo, #ffcd05); outline-offset: 2px; }
 .lateral .sub { padding-left: 24px; font-size: 14px; }
 .lateral .pie { margin-top: auto; padding: 14px 12px 0; font-size: 13px; color: #b8c8dc; }
 .lateral .pie button { background: none; border: 0; color: #fff; text-decoration: underline; cursor: pointer; padding: 0; }

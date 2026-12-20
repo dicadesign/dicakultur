@@ -73,3 +73,10 @@ img{max-width:100%}
   .pk-header.menu-open .pk-burger-open{display:none}
   .pk-header.menu-open .pk-burger-close{display:inline}
 }
+/* Bolsa en ordenador: ventana centrada (en móvil sigue como panel lateral) */
+@media (min-width:901px){
+.pk-bag{justify-content:center;align-items:center;padding:24px}
+.pk-bag-panel{width:min(560px,100%);height:auto;max-height:min(86vh,760px);border-radius:24px;padding:32px;box-shadow:0 24px 70px #0b203f55;animation:pk-bag-in .18s ease-out}
+}
+@keyframes pk-bag-in{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.pk-bag-panel{animation:none}}

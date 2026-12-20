@@ -19,6 +19,8 @@
 
 import { preparar, leerPublicado } from './db.js';
 import { api } from './admin.js';
+import { stripe } from './stripe.js';
+import { guardarSesion, EXPANDIR } from './pedidos.js';
 
 function cors(env, extra = {}) {
   return {
@@ -51,20 +53,6 @@ async function catalogo(env) {
     return null;
   };
   return { productos, articulo };
-}
-
-async function stripe(env, method, path, params) {
-  const res = await fetch(`https://api.stripe.com/v1/${path}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: params ? params.toString() : undefined,
-  });
-  const body = await res.json();
-  if (!res.ok) throw new Error(body?.error?.message || `Stripe ${res.status}`);
-  return body;
 }
 
 async function crearCheckout(request, env) {
@@ -110,8 +98,17 @@ async function crearCheckout(request, env) {
 async function verPedido(request, env) {
   const id = new URL(request.url).searchParams.get('session_id') || '';
   if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(id)) return json(env, { error: 'Pedido no válido.' }, 400);
-  const s = await stripe(env, 'GET', `checkout/sessions/${id}`);
+  const s = await stripe(env, 'GET', `checkout/sessions/${id}?${EXPANDIR.map((e) => 'expand[]=' + e).join('&')}`);
   if (s.payment_status !== 'paid') return json(env, { pagado: false });
+  // Copia del pedido para el panel (si falla, el cliente igualmente recibe sus descargas).
+  if (env.DB) {
+    try {
+      await preparar(env);
+      await guardarSesion(env, s, stripe);
+    } catch (e) {
+      console.error('No se pudo guardar el pedido', e);
+    }
+  }
 
   const { productos, articulo } = await catalogo(env);
   let descargas = {};

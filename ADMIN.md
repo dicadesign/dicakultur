@@ -40,6 +40,13 @@ Sin este paso, la web se actualiza sola en un máximo de unos 15 minutos despué
 5. **Generate token** y copia el valor (empieza por `github_pat_`).
 6. En Cloudflare (igual que en el paso 1) añade un **Secret** llamado `GITHUB_TOKEN` con ese valor. No lo pegues en ningún otro sitio.
 
+## Pedidos y clientes
+
+- **Pedidos:** cada compra pagada con fecha, cliente, artículos (cantidad y precio), forma de pago, descuentos, cupón/código (bono), total y **nº de factura** (editable). Pulsa un pedido para ver el detalle. **Exportar a Excel** descarga un CSV.
+- **Clientes:** nombre, email, país y dirección que dejan al pagar, con su historial y notas internas.
+- Los pedidos entran solos al volver el cliente a la página de «gracias», y con **Actualizar desde Stripe** se recoge cualquiera que faltara. Stripe sigue siendo el registro oficial de los cobros.
+- Los bonos/códigos de descuento se crean en Stripe (Productos → Cupones → Códigos promocionales); el cliente los escribe al pagar.
+
 ## Invitar a otra persona
 
 1. En el panel, abre **Usuarios** → **+ Invitar a alguien** y escribe tu código 2FA.

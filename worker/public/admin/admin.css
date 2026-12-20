@@ -154,3 +154,18 @@ details.grupo-campos:not([open]) > summary { margin-bottom: 16px; }
 .con-ojo input { padding-right: 46px; }
 .ojo { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 38px; height: 34px; border: 0; background: none; color: var(--suave); cursor: pointer; border-radius: 8px; display: grid; place-items: center; }
 .ojo:hover { color: var(--navy); background: #eef3f9; }
+.tabla-scroll { overflow-x: auto; background: #fff; border: 1px solid var(--linea); border-radius: var(--radio); }
+.tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tabla th { text-align: left; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--suave); padding: 12px 14px; border-bottom: 1px solid var(--linea); white-space: nowrap; }
+.tabla td { padding: 12px 14px; border-bottom: 1px solid #eef1f5; vertical-align: top; line-height: 1.45; }
+.tabla .num { text-align: right; white-space: nowrap; }
+.tabla tr.fila-pedido { cursor: pointer; }
+.tabla tr.fila-pedido:hover, .tabla tr.fila-pedido:focus { background: #f7f9fc; outline: none; }
+.tabla td[colspan] { background: #fbfcfe; padding: 18px; }
+.gris { color: var(--suave); font-size: 13px; }
+.vacio-lista { background: #fff; border: 1px dashed #c7d2e0; border-radius: var(--radio); padding: 28px; text-align: center; color: var(--suave); }
+.datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.dato { background: #fff; border: 1px solid var(--linea); border-radius: var(--radio); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.dato span { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--suave); }
+.dato strong { font: 700 22px Poppins, sans-serif; }
+input[type=search] { width: 100%; min-height: 42px; padding: 9px 12px; border: 1.5px solid var(--linea); border-radius: 10px; background: #fff; }

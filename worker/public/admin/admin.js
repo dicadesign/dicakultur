@@ -509,6 +509,9 @@ function pintarPanel(contenido) {
     h('div', { class: 'grupo' }, 'Tienda'),
     enlaceMenu('#/productos', 'Productos'),
     enlaceMenu('#/paquetes', 'Paquetes'),
+    h('div', { class: 'grupo' }, 'Ventas'),
+    enlaceMenu('#/pedidos', 'Pedidos'),
+    enlaceMenu('#/clientes', 'Clientes'),
     h('div', { class: 'grupo' }, 'Páginas'),
     Object.entries(PAGINAS).map(([id, t]) => enlaceMenu('#/paginas/' + id, t, 'sub')),
     h('div', { class: 'grupo' }, 'General'),
@@ -992,6 +995,246 @@ function vistaCuenta() {
   ];
 }
 
+// ======================= ventas: pedidos y clientes =======================
+
+const V = { pedidos: null, clientes: null, sincronizado: false };
+const PAISES = (() => { try { return new Intl.DisplayNames(['es'], { type: 'region' }); } catch { return null; } })();
+const pais = (c) => (c && PAISES ? PAISES.of(c) : c || '');
+const dinero = (n, moneda = 'EUR') => Number(n || 0).toLocaleString('es-ES', { style: 'currency', currency: moneda || 'EUR' });
+const soloFecha = (iso) => (iso ? new Date(iso).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
+
+async function cargarVentas(forzar = false) {
+  if (forzar || !V.pedidos) {
+    const [p, c] = await Promise.all([api('/pedidos'), api('/clientes')]);
+    V.pedidos = p.pedidos;
+    V.clientes = c.clientes;
+  }
+}
+
+async function sincronizarStripe({ completa = false, silencioso = false } = {}) {
+  let r = { nuevos: 0 };
+  for (let tanda = 0; tanda < 30; tanda++) {
+    const x = await api('/pedidos/sincronizar', { metodo: 'POST', datos: { completa } });
+    r.nuevos += x.nuevos;
+    if (!x.pendientes) break;
+    if (!silencioso) aviso(`Trayendo pedidos de Stripe… ${r.nuevos}`);
+  }
+  V.sincronizado = true;
+  await cargarVentas(true);
+  if (!silencioso) aviso(r.nuevos ? `${r.nuevos} pedido(s) nuevo(s) desde Stripe ✓` : 'Todo al día con Stripe ✓');
+  return r;
+}
+
+function descargarCsv(pedidos) {
+  const num = (n) => String(Number(n || 0).toFixed(2)).replace('.', ',');
+  const celda = (v) => {
+    const s = String(v ?? '');
+    return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const filas = [['Fecha', 'Nº factura', 'Cliente', 'Email', 'País', 'Artículo', 'Cantidad', 'Precio unitario', 'Descuento artículo', 'Total artículo', 'Subtotal pedido', 'Descuento pedido', 'Cupón', 'Código / bono', 'Total pedido', 'Forma de pago', 'Moneda', 'Prueba', 'Notas', 'ID pedido']];
+  for (const p of pedidos) {
+    const lineas = p.lineas.length ? p.lineas : [{ nombre: '', cantidad: '', precio_unitario: '', descuento: '', total: '' }];
+    for (const l of lineas) {
+      filas.push([soloFecha(p.fecha), p.numero_factura || '', p.cliente_nombre || '', p.cliente_email || '', pais(p.cliente_pais), l.nombre,
+        l.cantidad, l.precio_unitario === '' ? '' : num(l.precio_unitario), l.descuento === '' ? '' : num(l.descuento), l.total === '' ? '' : num(l.total),
+        num(p.subtotal ?? p.total), num(p.descuento), p.cupon || '', p.codigo_promocional || '', num(p.total), p.forma_pago || '', p.moneda, p.prueba ? 'sí' : 'no', p.notas || '', p.id]);
+    }
+  }
+  const csv = '\ufeff' + filas.map((f) => f.map(celda).join(';')).join('\r\n');
+  const a = h('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: `dicakultur-pedidos-${new Date().toISOString().slice(0, 10)}.csv` });
+  document.body.append(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+function detallePedido(p, alGuardar) {
+  const datos = { numero_factura: p.numero_factura || '', notas: p.notas || '' };
+  const boton = h('button', { type: 'button', class: 'btn btn-primario btn-chico' }, 'Guardar');
+  boton.addEventListener('click', accion(boton, async () => {
+    await api('/pedidos/' + p.id, { metodo: 'PUT', datos });
+    p.numero_factura = datos.numero_factura.trim() || null;
+    p.notas = datos.notas;
+    aviso('Pedido guardado ✓');
+    alGuardar?.();
+  }));
+  const info = (t, v) => (v ? h('div', { class: 'campo' }, h('span', { class: 'etiqueta' }, t), h('span', {}, v)) : null);
+  return h('div', { class: 'detalle-pedido' },
+    h('div', { class: 'cuadricula', style: 'margin-bottom: 6px' },
+      info('Forma de pago', p.forma_pago || '—'),
+      info('Subtotal', dinero(p.subtotal ?? p.total, p.moneda)),
+      info('Descuento', p.descuento ? '− ' + dinero(p.descuento, p.moneda) : 'Sin descuento'),
+      info('Cupón', p.cupon),
+      info('Código / bono', p.codigo_promocional),
+      p.impuestos ? info('Impuestos', dinero(p.impuestos, p.moneda)) : null,
+      info('Total pagado', dinero(p.total, p.moneda))),
+    h('div', { class: 'cuadricula' },
+      campo('Número de factura', h('input', { type: 'text', value: datos.numero_factura, placeholder: 'Por ejemplo, 2026-0001', oninput: (e) => (datos.numero_factura = e.target.value) }),
+        p.factura_stripe ? `Stripe generó la factura ${p.factura_stripe}.` : 'Escribe aquí el número cuando emitas la factura.'),
+      campo('Notas internas', h('textarea', { oninput: (e) => (datos.notas = e.target.value) }, datos.notas))),
+    h('div', { class: 'fila-botones' }, boton,
+      p.factura_url ? h('a', { class: 'btn btn-chico', href: p.factura_url, target: '_blank', rel: 'noopener' }, 'Ver factura de Stripe ↗') : null,
+      h('a', { class: 'btn btn-chico', href: `https://dashboard.stripe.com/${p.prueba ? 'test/' : ''}payments/${p.pago_id || ''}`, target: '_blank', rel: 'noopener' }, 'Ver pago en Stripe ↗'),
+      p.cliente_email ? h('a', { class: 'btn btn-chico', href: '#/clientes/' + encodeURIComponent(p.cliente_email) }, 'Ver cliente') : null),
+    h('small', { style: 'color: var(--suave)' }, `ID: ${p.id}`));
+}
+
+function tablaPedidos(pedidos, { conCliente = true } = {}) {
+  if (!pedidos.length) return h('p', { class: 'vacio-lista' }, 'No hay pedidos que mostrar.');
+  const cuerpo = h('tbody', {});
+  for (const p of pedidos) {
+    const fila = h('tr', { class: 'fila-pedido', tabindex: '0' },
+      h('td', {}, soloFecha(p.fecha)),
+      h('td', {}, p.numero_factura || h('span', { class: 'gris' }, '—')),
+      conCliente ? h('td', {}, h('strong', {}, p.cliente_nombre || '(sin nombre)'), h('br'), h('span', { class: 'gris' }, p.cliente_email || '')) : null,
+      h('td', {}, p.lineas.map((l) => h('div', {}, `${l.cantidad} × ${l.nombre} `, h('span', { class: 'gris' }, `(${dinero(l.precio_unitario, p.moneda)})`)))),
+      h('td', {}, p.forma_pago || h('span', { class: 'gris' }, '—'), p.codigo_promocional ? h('div', { class: 'gris' }, `Bono: ${p.codigo_promocional}`) : null),
+      h('td', { class: 'num' }, h('strong', {}, dinero(p.total, p.moneda)),
+        p.descuento ? h('div', { class: 'gris' }, `− ${dinero(p.descuento, p.moneda)}`) : null,
+        p.prueba ? h('div', {}, h('span', { class: 'etiqueta-estado aviso' }, 'Prueba')) : null));
+    const det = h('tr', { class: 'oculto' }, h('td', { colspan: conCliente ? '6' : '5' }));
+    const abrir = () => {
+      if (det.classList.toggle('oculto')) return;
+      det.firstChild.replaceChildren(detallePedido(p, () => {
+        fila.children[1].replaceChildren(p.numero_factura || h('span', { class: 'gris' }, '—'));
+      }));
+    };
+    fila.addEventListener('click', abrir);
+    fila.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), abrir()));
+    cuerpo.append(fila, det);
+  }
+  return h('div', { class: 'tabla-scroll' },
+    h('table', { class: 'tabla' },
+      h('thead', {}, h('tr', {}, h('th', {}, 'Fecha'), h('th', {}, 'Nº factura'), conCliente ? h('th', {}, 'Cliente') : null, h('th', {}, 'Artículos'), h('th', {}, 'Forma de pago'), h('th', { class: 'num' }, 'Total'))),
+      cuerpo));
+}
+
+function resumenVentas(pedidos) {
+  const reales = pedidos.filter((p) => !p.prueba);
+  const total = reales.reduce((s, p) => s + p.total, 0);
+  const caja = (t, v) => h('div', { class: 'dato' }, h('span', {}, t), h('strong', {}, v));
+  return h('div', { class: 'datos' },
+    caja('Pedidos', String(reales.length)),
+    caja('Ventas', dinero(total)),
+    caja('Ticket medio', reales.length ? dinero(total / reales.length) : '—'),
+    caja('Descuentos y bonos', dinero(reales.reduce((s, p) => s + (p.descuento || 0), 0))),
+    caja('Pedidos de prueba', String(pedidos.length - reales.length)));
+}
+
+function vistaPedidos() {
+  const cont = h('div', {}, h('p', {}, 'Cargando pedidos…'));
+  const filtro = { texto: '', prueba: true };
+  const pintar = () => {
+    const q = filtro.texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const lista = V.pedidos.filter((p) => (filtro.prueba || !p.prueba) && (!q ||
+      [p.cliente_nombre, p.cliente_email, p.numero_factura, p.forma_pago, p.codigo_promocional, p.cupon, ...p.lineas.map((l) => l.nombre)].join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(q)));
+    cont.replaceChildren(resumenVentas(V.pedidos), tablaPedidos(lista));
+  };
+  const buscar = h('input', { type: 'search', placeholder: 'Buscar por cliente, artículo o nº de factura…', 'aria-label': 'Buscar pedidos', oninput: (e) => { filtro.texto = e.target.value; pintar(); } });
+  const prueba = h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: true, onchange: (e) => { filtro.prueba = e.target.checked; pintar(); } }), 'Mostrar pagos de prueba');
+  const sync = h('button', { type: 'button', class: 'btn' }, 'Actualizar desde Stripe');
+  sync.addEventListener('click', accion(sync, async () => { await sincronizarStripe({ completa: true }); pintar(); }));
+  const excel = h('button', { type: 'button', class: 'btn', onclick: () => V.pedidos && descargarCsv(V.pedidos.filter((p) => filtro.prueba || !p.prueba)) }, 'Exportar a Excel');
+  (async () => {
+    try {
+      await cargarVentas(true);
+      pintar();
+      if (!V.sincronizado) {
+        await sincronizarStripe({ silencioso: true });
+        pintar();
+      }
+    } catch (e) {
+      if (V.pedidos) pintar();
+      else cont.replaceChildren(h('p', { class: 'error' }, e.message));
+      aviso(e.message, true);
+    }
+  })();
+  return [
+    h('div', { class: 'cabecera' },
+      h('div', {}, h('h1', {}, 'Pedidos'), h('p', {}, 'Compras pagadas en la tienda. Pulsa en un pedido para ver el detalle o añadir el nº de factura.')),
+      h('div', { class: 'fila-botones' }, sync, excel)),
+    h('div', { class: 'fila-botones', style: 'margin-bottom: 16px' }, h('div', { style: 'flex: 1; min-width: 240px' }, buscar), prueba),
+    cont,
+  ];
+}
+
+function vistaClientes() {
+  const cont = h('div', {}, h('p', {}, 'Cargando clientes…'));
+  let texto = '';
+  const pintar = () => {
+    const q = texto.toLowerCase();
+    const lista = V.clientes.filter((c) => !q || [c.nombre, c.email, c.ciudad, pais(c.pais)].join(' ').toLowerCase().includes(q));
+    if (!lista.length) return cont.replaceChildren(h('p', { class: 'vacio-lista' }, 'Todavía no hay clientes.'));
+    cont.replaceChildren(h('div', { class: 'tabla-scroll' }, h('table', { class: 'tabla' },
+      h('thead', {}, h('tr', {}, h('th', {}, 'Cliente'), h('th', {}, 'País'), h('th', { class: 'num' }, 'Pedidos'), h('th', { class: 'num' }, 'Total'), h('th', {}, 'Último pedido'))),
+      h('tbody', {}, lista.map((c) => {
+        const fila = h('tr', { class: 'fila-pedido', tabindex: '0' },
+          h('td', {}, h('strong', {}, c.nombre || '(sin nombre)'), c.solo_prueba ? h('span', { class: 'etiqueta-estado aviso' }, 'Prueba') : null, h('br'), h('span', { class: 'gris' }, c.email)),
+          h('td', {}, [pais(c.pais), c.ciudad].filter(Boolean).join(' · ')),
+          h('td', { class: 'num' }, String(c.pedidos)),
+          h('td', { class: 'num' }, dinero(c.gastado)),
+          h('td', {}, soloFecha(c.ultimo_pedido)));
+        const ir = () => (location.hash = '#/clientes/' + encodeURIComponent(c.email));
+        fila.addEventListener('click', ir);
+        fila.addEventListener('keydown', (e) => e.key === 'Enter' && ir());
+        return fila;
+      })))));
+  };
+  const buscar = h('input', { type: 'search', placeholder: 'Buscar por nombre, email o ciudad…', 'aria-label': 'Buscar clientes', oninput: (e) => { texto = e.target.value; pintar(); } });
+  (async () => {
+    try {
+      await cargarVentas(true);
+      pintar();
+      if (!V.sincronizado) { await sincronizarStripe({ silencioso: true }); pintar(); }
+    } catch (e) {
+      if (V.clientes) pintar(); else cont.replaceChildren(h('p', { class: 'error' }, e.message));
+    }
+  })();
+  return [
+    h('div', { class: 'cabecera' }, h('div', {}, h('h1', {}, 'Clientes'), h('p', {}, 'Personas que han comprado en la tienda (datos que dejan al pagar en Stripe).'))),
+    h('div', { style: 'margin-bottom: 16px' }, buscar),
+    cont,
+  ];
+}
+
+function vistaCliente(email) {
+  const cont = h('div', {}, h('p', {}, 'Cargando…'));
+  (async () => {
+    try {
+      await cargarVentas();
+      const c = V.clientes.find((x) => x.email === email);
+      if (!c) return cont.replaceChildren(h('p', {}, 'Cliente no encontrado.'));
+      const pedidos = V.pedidos.filter((p) => p.cliente_email === email);
+      const notas = { valor: c.notas || '' };
+      const boton = h('button', { type: 'button', class: 'btn btn-primario btn-chico' }, 'Guardar notas');
+      boton.addEventListener('click', accion(boton, async () => {
+        await api('/cliente', { metodo: 'PUT', datos: { email, notas: notas.valor } });
+        c.notas = notas.valor;
+        aviso('Notas guardadas ✓');
+      }));
+      const dato = (t, v) => (v ? h('div', { class: 'campo' }, h('span', { class: 'etiqueta' }, t), h('span', {}, v)) : null);
+      cont.replaceChildren(
+        h('h1', { style: 'margin: 6px 0 18px' }, c.nombre || c.email),
+        h('div', { class: 'caja' },
+          h('div', { class: 'cuadricula' },
+            dato('Email', h('a', { href: 'mailto:' + c.email }, c.email)),
+            dato('Teléfono', c.telefono),
+            dato('País', pais(c.pais)),
+            dato('Ciudad', [c.codigo_postal, c.ciudad].filter(Boolean).join(' ')),
+            dato('Dirección', c.direccion),
+            dato('Cliente desde', soloFecha(c.creado)),
+            dato('Pedidos', String(c.pedidos)),
+            dato('Total comprado', dinero(c.gastado))),
+          campo('Notas internas', h('textarea', { oninput: (e) => (notas.valor = e.target.value) }, notas.valor)),
+          boton),
+        h('h2', { style: 'margin: 24px 0 12px' }, 'Pedidos'),
+        tablaPedidos(pedidos, { conCliente: false }));
+    } catch (e) {
+      cont.replaceChildren(h('p', { class: 'error' }, e.message));
+    }
+  })();
+  return [h('a', { href: '#/clientes' }, '← Clientes'), cont];
+}
+
 // ======================= usuarios =======================
 
 function vistaUsuarios() {
@@ -1078,6 +1321,8 @@ function rutaActual() {
     case 'ajustes': return vistaAjustes();
     case 'cuenta': return vistaCuenta();
     case 'usuarios': return vistaUsuarios();
+    case 'pedidos': return vistaPedidos();
+    case 'clientes': return id ? vistaCliente(decodeURIComponent(id)) : vistaClientes();
     default:
       location.replace('#/productos');
       return vistaProductos();

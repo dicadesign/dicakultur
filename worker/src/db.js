@@ -1,3 +1,5 @@
+import { ESQUEMA_PEDIDOS } from './pedidos.js';
+
 // Base de datos del panel (Cloudflare D1, plan gratuito).
 //
 // docs:       un registro por producto, paquete, página o ajuste (JSON en "data").
@@ -24,7 +26,7 @@ let listo = null;
 export function preparar(env) {
   if (!listo) {
     listo = (async () => {
-      await env.DB.batch(ESQUEMA.map((s) => env.DB.prepare(s)));
+      await env.DB.batch([...ESQUEMA, ...ESQUEMA_PEDIDOS].map((s) => env.DB.prepare(s)));
       const hay = await env.DB.prepare('SELECT COUNT(*) AS n FROM docs').first();
       if (!hay.n) await sembrar(env);
     })().catch((e) => {

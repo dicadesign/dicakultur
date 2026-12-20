@@ -3,6 +3,8 @@ import {
   aleatorio, iguales, sha256, hashClave, claveValida, nuevoSecretoTotp, verificarTotp, nuevosCodigosRecuperacion, hashRecuperacion,
   crearSesion, leerSesion, cerrarSesion, bloqueado, registrarFallo, limpiarFallos, verificarSegundoFactor, cookieSesion,
 } from './auth.js';
+import { stripe } from './stripe.js';
+import { sincronizar, listarPedidos, listarClientes } from './pedidos.js';
 import { TIPOS, PAGINAS, leerTodo, guardarDoc, borrarDoc, publicar, leerPublicado } from './db.js';
 
 const MAX_DOC = 300 * 1024;
@@ -311,6 +313,35 @@ async function rutas(request, env, url) {
       env.DB.prepare('DELETE FROM recuperacion WHERE usuario_id = ?').bind(id),
       env.DB.prepare('DELETE FROM usuarios WHERE id = ?').bind(id),
     ]);
+    return resp({ ok: true });
+  }
+
+  // ---------- clientes y pedidos ----------
+  if (m === 'GET' && ruta === '/pedidos') return resp({ pedidos: await listarPedidos(env) });
+  if (m === 'GET' && ruta === '/clientes') return resp({ clientes: await listarClientes(env) });
+  if (m === 'POST' && ruta === '/pedidos/sincronizar') {
+    if (!env.STRIPE_SECRET_KEY) throw new Fallo(400, 'Stripe todavía no está configurado.');
+    const b = await leerJson(request);
+    try {
+      return resp(await sincronizar(env, stripe, { completa: Boolean(b.completa) }));
+    } catch (e) {
+      throw new Fallo(502, 'No se pudo leer Stripe: ' + e.message);
+    }
+  }
+  const ped = ruta.match(/^\/pedidos\/(cs_(?:test|live)_[A-Za-z0-9]+)$/);
+  if (ped && m === 'PUT') {
+    const b = await leerJson(request);
+    const nf = b.numero_factura == null ? null : String(b.numero_factura).trim().slice(0, 60) || null;
+    const notas = b.notas == null ? null : String(b.notas).slice(0, 2000);
+    const r = await env.DB.prepare('UPDATE pedidos SET numero_factura = ?, notas = ? WHERE id = ?').bind(nf, notas, ped[1]).run();
+    if (!r.meta?.changes) throw new Fallo(404, 'Pedido no encontrado.');
+    return resp({ ok: true });
+  }
+  if (m === 'PUT' && ruta === '/cliente') {
+    const b = await leerJson(request);
+    const email = String(b.email || '').toLowerCase();
+    const r = await env.DB.prepare('UPDATE clientes SET notas = ?, actualizado = ? WHERE email = ?').bind(String(b.notas || '').slice(0, 2000), new Date().toISOString(), email).run();
+    if (!r.meta?.changes) throw new Fallo(404, 'Cliente no encontrado.');
     return resp({ ok: true });
   }
 

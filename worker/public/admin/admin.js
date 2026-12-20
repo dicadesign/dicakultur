@@ -1665,11 +1665,60 @@ function crearGlobo() {
       ctx.beginPath(); ctx.arc(p.x, p.y, r + 4 + pulso * 7, 0, Math.PI * 2); ctx.fillStyle = `rgba(${color},${(0.35 - pulso * 0.3).toFixed(2)})`; ctx.fill();
       ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fillStyle = `rgb(${color})`; ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = '#0f2f62'; ctx.stroke();
-      est.visibles.push({ x: p.x, y: p.y, r: r + 4, m });
+      est.visibles.push({ x: p.x, y: p.y, r: r + 4, m, z: p.z });
+    }
+    // Nombre de la ciudad junto a cada punto. Si dos etiquetas se tapan, se juntan («Bonn +1»);
+    // al acercar el globo se separan.
+    ctx.font = '600 13px Montserrat, system-ui, sans-serif';
+    ctx.textBaseline = 'middle';
+    const marcas = est.visibles.map((v) => ({ x: v.x - v.r, y: v.y - v.r, w: v.r * 2, h: v.r * 2 }));
+    const choca = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    const etiquetas = [];
+    for (const v of [...est.visibles].sort((a, b) => (b.m.visitantes + b.m.pagando) - (a.m.visitantes + a.m.pagando))) {
+      if (v.z < 0.25) continue;
+      const nombre = v.m.ciudad || pais(v.m.pais) || 'Desconocido';
+      const total = v.m.visitantes + v.m.pagando;
+      const cerca = etiquetas.find((et) => Math.hypot(et.v.x - v.x, et.v.y - v.y) < 30);
+      if (cerca) { cerca.mas += 1; continue; }
+      etiquetas.push({ v, nombre, total, mas: 0 });
+    }
+    const puestas = [];
+    for (const et of etiquetas) {
+      const { v } = et;
+      const texto = `${et.nombre}${et.total > 1 ? ` · ${et.total}` : ''}${et.mas ? ` +${et.mas}` : ''}`;
+      const ancho = ctx.measureText(texto).width + 16;
+      const opciones = [
+        { x: v.x + v.r + 4, y: v.y - 12 }, { x: v.x - v.r - 4 - ancho, y: v.y - 12 },
+        { x: v.x - ancho / 2, y: v.y - v.r - 28 }, { x: v.x - ancho / 2, y: v.y + v.r + 4 },
+      ].map((o) => ({ ...o, w: ancho, h: 24 }));
+      const caja = opciones.find((c) => c.x > 4 && c.x + c.w < w - 4 && !puestas.some((o) => choca(c, o)) && !marcas.some((o) => choca(c, o)));
+      if (!caja) continue;
+      puestas.push(caja);
+      ctx.globalAlpha = Math.min(1, (v.z - 0.25) * 4);
+      ctx.fillStyle = 'rgba(15,47,98,0.92)';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(caja.x, caja.y, caja.w, caja.h, 12); else ctx.rect(caja.x, caja.y, caja.w, caja.h);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.fillText(texto, caja.x + 8, caja.y + 13);
+      ctx.globalAlpha = 1;
     }
     requestAnimationFrame(dibujar);
   };
 
+  const mostrarTip = (e) => {
+    const b = canvas.getBoundingClientRect();
+    const x = e.clientX - b.left, y = e.clientY - b.top;
+    const hit = (est.visibles || []).find((v) => Math.hypot(v.x - x, v.y - y) <= v.r + 6);
+    tip.hidden = !hit;
+    if (hit) {
+      const m = hit.m;
+      tip.textContent = `${[m.ciudad, m.region, pais(m.pais)].filter(Boolean).join(' · ') || 'Ubicación aproximada'} — ${m.visitantes} ${m.visitantes === 1 ? 'visitante' : 'visitantes'}${m.pagando ? `, ${m.pagando} en el pago` : ''}`;
+      tip.style.left = `${Math.min(x + 14, b.width - 270)}px`; tip.style.top = `${y + 10}px`;
+    }
+    return hit;
+  };
+  canvas.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' && mostrarTip(e)) return; });
   canvas.addEventListener('pointerdown', (e) => { est.arrastre = { x: e.clientX, y: e.clientY, lon: est.lon, lat: est.lat }; est.destino = null; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', (e) => {
     const b = canvas.getBoundingClientRect();
@@ -1680,14 +1729,7 @@ function crearGlobo() {
       tip.hidden = true;
       return;
     }
-    const x = e.clientX - b.left, y = e.clientY - b.top;
-    const hit = (est.visibles || []).find((v) => Math.hypot(v.x - x, v.y - y) <= v.r);
-    tip.hidden = !hit;
-    if (hit) {
-      const m = hit.m;
-      tip.textContent = `${[m.ciudad, m.region, pais(m.pais)].filter(Boolean).join(' · ') || 'Ubicación aproximada'} — ${m.visitantes} ${m.visitantes === 1 ? 'visitante' : 'visitantes'}${m.pagando ? `, ${m.pagando} en el pago` : ''}`;
-      tip.style.left = `${x + 14}px`; tip.style.top = `${y + 10}px`;
-    }
+    mostrarTip(e);
   });
   const soltar = () => { est.arrastre = null; est.quieto = Date.now(); };
   canvas.addEventListener('pointerup', soltar);
@@ -1699,11 +1741,12 @@ function crearGlobo() {
     caja,
     iniciar: () => requestAnimationFrame(dibujar),
     puntos: (lista) => { est.puntos = lista; },
-    irA: (lat, lon) => {
+    irA: (lat, lon, acercar = false) => {
       let d = -lon;
       while (d - est.lon > 180) d -= 360;
       while (d - est.lon < -180) d += 360;
       est.destino = { lat: Math.max(-60, Math.min(70, lat)), lon: d };
+      if (acercar) est.zoom = Math.max(est.zoom, 2.4);
       est.quieto = Date.now();
     },
   };
@@ -1740,7 +1783,7 @@ function vistaLive() {
         r.lugares.length ? h('div', { class: 'barras' }, r.lugares.map((x) => {
           const max = Math.max(1, ...r.lugares.map((y) => y.visitantes));
           const punto = r.puntos.find((p) => p.ciudad === x.ciudad && p.pais === x.pais);
-          return h('button', { type: 'button', class: 'fila-barra boton-lugar', disabled: !punto, title: punto ? 'Ver en el globo' : 'Ahora no está conectado', onclick: () => punto && globo.irA(punto.lat, punto.lon) },
+          return h('button', { type: 'button', class: 'fila-barra boton-lugar', disabled: !punto, title: punto ? 'Ver en el globo' : 'Ahora no está conectado', onclick: () => punto && globo.irA(punto.lat, punto.lon, true) },
             h('span', { class: 'fila-barra-fondo', style: `width: ${Math.round((x.visitantes / max) * 100)}%` }),
             h('span', { class: 'fila-barra-texto' }, lugarTexto(x)), h('strong', {}, numero(x.visitantes)));
         })) : h('p', { class: 'gris' }, 'Todavía no hay visitas hoy.')),

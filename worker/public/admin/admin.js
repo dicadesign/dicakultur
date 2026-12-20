@@ -1824,7 +1824,8 @@ function crearMapa() {
     iniciar: async () => {
       try {
         await cargarMapa();
-        if (!ml().supported || (typeof ml().supported === 'function' && !ml().supported())) throw new Error('sin WebGL');
+        const prueba = document.createElement('canvas');
+        if (!(prueba.getContext('webgl2') || prueba.getContext('webgl'))) throw new Error('sin WebGL');
         mapa = new (ml().Map)({
           container: lienzo,
           style: 'https://tiles.openfreemap.org/styles/liberty',

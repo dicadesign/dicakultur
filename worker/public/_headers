@@ -1,5 +1,5 @@
 /admin/*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://dicakultur.com; font-src https://dicakultur.com; img-src 'self' https://dicakultur.com data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://dicakultur.com; font-src https://dicakultur.com; img-src 'self' https://dicakultur.com https://tiles.openfreemap.org data: blob:; connect-src 'self' https://tiles.openfreemap.org; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: same-origin

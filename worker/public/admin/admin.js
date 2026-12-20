@@ -1752,9 +1752,119 @@ function crearGlobo() {
   };
 }
 
+
+// Mapa real (tipo Google Maps) con MapLibre y los mapas gratuitos de OpenFreeMap (datos de OpenStreetMap).
+// Si el navegador no puede mostrarlo (sin WebGL o sin conexión al servidor de mapas), se usa el globo de puntos.
+function cargarMapa() {
+  if (window.maplibregl) return Promise.resolve();
+  const css = document.createElement('link');
+  css.rel = 'stylesheet';
+  css.href = '/admin/vendor/maplibre-gl.css';
+  document.head.append(css);
+  return new Promise((ok, mal) => {
+    const s = document.createElement('script');
+    s.src = '/admin/vendor/maplibre-gl-csp.js';
+    s.onload = () => { window.maplibregl.setWorkerUrl('/admin/vendor/maplibre-gl-csp-worker.js'); ok(); };
+    s.onerror = () => mal(new Error('No se pudo cargar el mapa.'));
+    document.head.append(s);
+  });
+}
+
+function crearMapa() {
+  const lienzo = h('div', { class: 'mapa-lienzo' });
+  const caja = h('div', { class: 'globo' }, lienzo,
+    h('div', { class: 'globo-leyenda' }, h('span', {}, h('i', { class: 'punto-visita' }), 'Visitantes ahora'), h('span', {}, h('i', { class: 'punto-pago' }), 'En el pago')));
+  let mapa = null;
+  let alternativo = null;
+  let pendientes = [];
+  const marcadores = new Map();
+  const ml = () => window.maplibregl;
+
+  const texto = (m) => {
+    const total = m.visitantes + m.pagando;
+    return `${m.ciudad || pais(m.pais) || 'Desconocido'}${total > 1 ? ` · ${total}` : ''}`;
+  };
+  const detalle = (m) => `${[m.ciudad, m.region, pais(m.pais)].filter(Boolean).join(' · ') || 'Ubicación aproximada'}: ${m.visitantes} ${m.visitantes === 1 ? 'visitante' : 'visitantes'}${m.pagando ? `, ${m.pagando} en el pago` : ''}`;
+
+  const ponerPuntos = (lista) => {
+    if (alternativo) return alternativo.puntos(lista);
+    if (!mapa) { pendientes = lista; return; }
+    const vistos = new Set();
+    for (const m of lista) {
+      const clave = `${m.lat},${m.lon}`;
+      vistos.add(clave);
+      let mk = marcadores.get(clave);
+      const clase = `marcador${m.pagando ? ' pagando' : ''}`;
+      if (!mk) {
+        const el = h('div', { class: clase }, h('span', { class: 'marcador-punto' }), h('span', { class: 'marcador-texto' }));
+        mk = new (ml().Marker)({ element: el, anchor: 'left', offset: [-9, 0] }).setLngLat([m.lon, m.lat])
+          .setPopup(new (ml().Popup)({ offset: 14, closeButton: false }).setText(detalle(m))).addTo(mapa);
+        marcadores.set(clave, mk);
+      }
+      const el = mk.getElement();
+      el.className = clase;
+      el.querySelector('.marcador-texto').textContent = texto(m);
+      el.title = detalle(m);
+      mk.getPopup().setText(detalle(m));
+    }
+    for (const [clave, mk] of marcadores) if (!vistos.has(clave)) { mk.remove(); marcadores.delete(clave); }
+  };
+
+  const usarGlobo = () => {
+    if (alternativo) return;
+    alternativo = crearGlobo();
+    cargarTierra().catch(() => {});
+    caja.replaceWith(alternativo.caja);
+    alternativo.iniciar();
+    alternativo.puntos(pendientes);
+  };
+
+  return {
+    caja,
+    iniciar: async () => {
+      try {
+        await cargarMapa();
+        if (!ml().supported || (typeof ml().supported === 'function' && !ml().supported())) throw new Error('sin WebGL');
+        mapa = new (ml().Map)({
+          container: lienzo,
+          style: 'https://tiles.openfreemap.org/styles/liberty',
+          center: [8, 45],
+          zoom: 1.6,
+          attributionControl: { compact: true },
+          cooperativeGestures: false,
+        });
+        mapa.addControl(new (ml().NavigationControl)({ showCompass: false }), 'bottom-right');
+        mapa.addControl(new (ml().FullscreenControl)(), 'top-right');
+        let cargado = false;
+        mapa.on('style.load', () => {
+          cargado = true;
+          try { mapa.setProjection({ type: 'globe' }); } catch { /* versión sin globo: mapa plano */ }
+          // Nombres en español cuando existen.
+          for (const capa of mapa.getStyle().layers) {
+            if (capa.type === 'symbol' && mapa.getLayoutProperty(capa.id, 'text-field')) {
+              mapa.setLayoutProperty(capa.id, 'text-field', ['coalesce', ['get', 'name:es'], ['get', 'name:latin'], ['get', 'name']]);
+            }
+          }
+          ponerPuntos(pendientes);
+        });
+        mapa.on('error', (e) => { if (!cargado) { console.warn('mapa', e?.error); mapa.remove(); mapa = null; usarGlobo(); } });
+        setTimeout(() => { if (!cargado && mapa) { mapa.remove(); mapa = null; usarGlobo(); } }, 12000);
+      } catch (e) {
+        console.warn('mapa', e);
+        usarGlobo();
+      }
+    },
+    puntos: (lista) => { pendientes = lista; if (mapa && mapa.isStyleLoaded()) ponerPuntos(lista); else if (alternativo) alternativo.puntos(lista); },
+    irA: (lat, lon, acercar = false) => {
+      if (alternativo) return alternativo.irA(lat, lon, acercar);
+      if (mapa) mapa.flyTo({ center: [lon, lat], zoom: acercar ? Math.max(mapa.getZoom(), 9) : mapa.getZoom(), speed: 1.4 });
+    },
+  };
+}
+
 function vistaLive() {
   const f = { prueba: false };
-  const globo = crearGlobo();
+  const globo = crearMapa();
   const izquierda = h('div', { class: 'live-datos' }, h('p', { class: 'cargando' }, 'Conectando…'));
   const estado = h('span', { class: 'live-estado' }, h('i', {}), 'En directo');
   let primera = true;
@@ -1803,7 +1913,6 @@ function vistaLive() {
     return true;
   };
   (async () => {
-    await cargarTierra().catch(() => {});
     if (!S.contenido) await cargarContenido().catch(() => {});
     globo.iniciar();
     await actualizar();

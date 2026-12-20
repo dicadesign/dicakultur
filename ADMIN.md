@@ -47,6 +47,24 @@ Sin este paso, la web se actualiza sola en un máximo de unos 15 minutos despué
 - Los pedidos entran solos al volver el cliente a la página de «gracias», y con **Actualizar desde Stripe** se recoge cualquiera que faltara. Stripe sigue siendo el registro oficial de los cobros.
 - Los bonos/códigos de descuento se crean en Stripe (Productos → Cupones → Códigos promocionales); el cliente los escribe al pagar.
 
+## Estadísticas y SEO
+
+En **Análisis → Estadísticas**: visitantes, páginas vistas, origen (Google, Instagram…), país, dispositivo, campañas, el camino hasta la compra (bolsa → pago → compra), conversión por producto y uso de la plantilla gratis.
+
+- **Sin cookies:** no se guarda la IP ni ningún dato personal. Para contar visitantes únicos se usa una huella que cambia cada día y no se puede revertir. Las visitas se borran a los 400 días.
+- **Campañas:** añade `?utm_source=instagram&utm_campaign=navidad` a los enlaces que compartas para ver cuánta gente llega por cada uno.
+- Coste: 0 €. Entra en el plan gratuito de Cloudflare (si algún día se supera el límite diario, ese día simplemente dejan de contarse visitas).
+
+### Conectar Google Search Console (datos de SEO)
+
+1. **Verificar el dominio.** Entra en [Search Console](https://search.google.com/search-console) → *Añadir propiedad* → **Dominio** → `dicakultur.com`. Google te da un registro **TXT**: en IONOS → Dominios → dicakultur.com → DNS → *Añadir registro* → tipo TXT, nombre `@`, valor el texto de Google. Vuelve a Search Console y pulsa *Verificar* (puede tardar unos minutos).
+2. **Enviar el sitemap.** En Search Console → *Sitemaps* → escribe `sitemap.xml` → *Enviar*.
+3. **Crear la cuenta de servicio (gratis).** En [Google Cloud Console](https://console.cloud.google.com/) crea un proyecto `dicakultur`. Busca **Google Search Console API** → *Habilitar*. Ve a *IAM y administración → Cuentas de servicio* → *Crear cuenta de servicio* (nombre `dicakultur-panel`, sin roles). Ábrela → *Claves* → *Agregar clave* → *JSON*. Se descarga un archivo `.json`.
+4. **Darle permiso de lectura.** Copia el correo de la cuenta de servicio (termina en `iam.gserviceaccount.com`). En Search Console → *Configuración → Usuarios y permisos* → *Añadir usuario* → pega el correo → permiso **Restringido**.
+5. **Pegar la clave en Cloudflare.** Workers → **dicakultur** → Settings → Variables and Secrets → *Add* → Type **Secret** · Name `GSC_CUENTA` · Value: todo el contenido del archivo `.json` (ábrelo con el Bloc de notas y cópialo entero). *Deploy*. Después borra el archivo de tu ordenador.
+
+Google muestra los datos con 2–3 días de retraso; el panel los guarda 6 horas para no hacer consultas de más.
+
 ## Impuestos (IVA según el país del comprador)
 
 En **Ventas → Impuestos**. El IVA lo calcula **Stripe Tax** según la dirección que el cliente indica al pagar.

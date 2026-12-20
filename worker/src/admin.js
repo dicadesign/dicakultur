@@ -1,3 +1,4 @@
+import { informe, informeGoogle } from './stats.js';
 // API del panel admin (todo bajo /api/).
 import {
   aleatorio, iguales, sha256, hashClave, claveValida, nuevoSecretoTotp, verificarTotp, nuevosCodigosRecuperacion, hashRecuperacion,
@@ -316,6 +317,10 @@ async function rutas(request, env, url) {
     ]);
     return resp({ ok: true });
   }
+
+  // ---------- estadísticas ----------
+  if (m === 'GET' && ruta === '/estadisticas') return resp(await informe(env, url));
+  if (m === 'GET' && ruta === '/estadisticas/google') return resp(await informeGoogle(env, url));
 
   // ---------- impuestos ----------
   if (m === 'GET' && ruta === '/impuestos') {

@@ -532,6 +532,8 @@ function pintarPanel(contenido) {
     grupoMenu('tienda', 'Tienda', [
       enlaceMenu('#/productos', 'Productos'),
       enlaceMenu('#/paquetes', 'Paquetes')]),
+    grupoMenu('analisis', 'Análisis', [
+      enlaceMenu('#/estadisticas', 'Estadísticas')]),
     grupoMenu('ventas', 'Ventas', [
       enlaceMenu('#/pedidos', 'Pedidos'),
       enlaceMenu('#/clientes', 'Clientes'),
@@ -1384,6 +1386,158 @@ function vistaImpuestos() {
   ];
 }
 
+// ======================= estadísticas =======================
+
+const numero = (n) => Number(n || 0).toLocaleString('es-ES');
+const PERIODOS = [[7, 'Últimos 7 días'], [30, 'Últimos 30 días'], [90, 'Últimos 90 días'], [365, 'Último año']];
+const diaCorto = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+const diaISO = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+function variacion(actual, anterior) {
+  if (!anterior) return actual ? h('span', { class: 'var sube' }, 'nuevo') : '';
+  const pct = Math.round(((actual - anterior) / anterior) * 100);
+  if (!pct) return h('span', { class: 'var' }, '= que antes');
+  return h('span', { class: 'var ' + (pct > 0 ? 'sube' : 'baja') }, `${pct > 0 ? '▲' : '▼'} ${Math.abs(pct)} %`);
+}
+
+function kpi(titulo, valor, ayuda, cambio) {
+  return h('div', { class: 'kpi' }, h('span', { class: 'kpi-titulo' }, titulo), h('strong', {}, valor), h('span', { class: 'kpi-pie' }, cambio || '', ayuda ? h('small', {}, ayuda) : ''));
+}
+
+// Barras verticales por día (una sola serie). Pasa el ratón para ver el valor exacto.
+function graficoDias(filas, campo, nombre) {
+  const max = Math.max(1, ...filas.map((f) => f[campo] || 0));
+  const fmt = (d) => new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+  const marcas = filas.length > 1 ? [filas[0], filas[Math.floor(filas.length / 2)], filas[filas.length - 1]] : filas;
+  return h('div', { class: 'grafico' },
+    h('div', { class: 'grafico-eje' }, h('span', {}, numero(max)), h('span', {}, '0')),
+    h('div', { class: 'grafico-barras', role: 'img', 'aria-label': `${nombre} por día` },
+      filas.map((f) => h('div', { class: 'barra-dia', title: `${fmt(f.dia)}: ${numero(f[campo])} ${nombre.toLowerCase()}` },
+        h('i', { style: `height: ${Math.round(((f[campo] || 0) / max) * 100)}%` })))),
+    h('div', { class: 'grafico-fechas' }, marcas.map((f) => h('span', {}, fmt(f.dia)))));
+}
+
+// Tabla con barra proporcional detrás de cada valor.
+function listaBarras(titulo, filas, etiqueta, valor, vacio = 'Todavía no hay datos.') {
+  const max = Math.max(1, ...filas.map(valor));
+  return h('div', { class: 'caja' }, h('h3', {}, titulo),
+    filas.length ? h('div', { class: 'barras' }, filas.map((f) => h('div', { class: 'fila-barra' },
+      h('span', { class: 'fila-barra-fondo', style: `width: ${Math.round((valor(f) / max) * 100)}%` }),
+      h('span', { class: 'fila-barra-texto' }, etiqueta(f)), h('strong', {}, numero(valor(f))))))
+      : h('p', { class: 'gris' }, vacio));
+}
+
+function nombreRuta(ruta) {
+  const prod = ruta.match(/^\/producto\/([^/]+)/);
+  if (prod) return 'Producto: ' + (S.contenido?.productos?.[prod[1]]?.nombre || prod[1]);
+  const fijas = { '/': 'Inicio', '/tienda/': 'Tienda', '/plantilla/': 'Plantilla gratis', '/ayuda/': 'Ayuda', '/legal/': 'Páginas legales', '/gracias/': 'Gracias por tu compra' };
+  return fijas[ruta] || ruta;
+}
+
+function vistaEstadisticas() {
+  const f = { dias: 30, prueba: false };
+  const cont = h('div', {}, h('p', { class: 'cargando' }, 'Cargando estadísticas…'));
+  const seo = h('div', {}, h('p', { class: 'cargando' }, 'Consultando Google…'));
+
+  const rangoActual = () => {
+    const hasta = new Date();
+    return { desde: diaISO(new Date(hasta.getTime() - (f.dias - 1) * 864e5)), hasta: diaISO(hasta) };
+  };
+
+  const pintar = (r) => {
+    const a = r.resumen, b = r.resumenAnterior;
+    const nombreProd = (id) => S.contenido?.productos?.[id]?.nombre || S.contenido?.paquetes?.[id]?.nombre || id;
+    const e = r.embudo;
+    const paso = (titulo, n, base) => h('div', { class: 'paso' }, h('strong', {}, numero(n)), h('span', {}, titulo),
+      h('small', {}, base ? `${String(Math.round((n / base) * 1000) / 10).replace('.', ',')} % de los visitantes` : ''));
+    cont.replaceChildren(
+      h('div', { class: 'kpis' },
+        kpi('Visitantes', numero(a.visitantes), 'únicos por día', variacion(a.visitantes, b.visitantes)),
+        kpi('Páginas vistas', numero(a.vistas), `${String(a.paginasPorVisita).replace('.', ',')} por visitante`, variacion(a.vistas, b.vistas)),
+        kpi('Compras', numero(a.compras), dinero(a.ingresos), variacion(a.compras, b.compras)),
+        kpi('Conversión', `${String(a.conversion).replace('.', ',')} %`, 'compras por cada 100 visitantes', variacion(a.conversion, b.conversion)),
+        kpi('Ingresos por visitante', dinero(a.ingresoPorVisitante), '', variacion(a.ingresoPorVisitante, b.ingresoPorVisitante)),
+        kpi('Plantilla gratis', numero(a.plantilla), 'impresiones y descargas', variacion(a.plantilla, b.plantilla))),
+      h('p', { class: 'gris', style: 'margin: -6px 0 18px' }, `Comparado con el periodo anterior (${diaCorto(r.anterior.desde)} – ${diaCorto(r.anterior.hasta)}).`),
+      h('div', { class: 'caja' }, h('h3', {}, 'Visitantes por día'), graficoDias(r.dias, 'visitantes', 'Visitantes')),
+      h('div', { class: 'caja' }, h('h3', {}, 'Del visitante a la compra'),
+        h('div', { class: 'embudo' },
+          paso('visitantes', e.visitantes, 0), paso('añadieron algo a la bolsa', e.bolsa, e.visitantes),
+          paso('empezaron a pagar', e.pago, e.visitantes), paso('compraron', e.compras, e.visitantes)),
+        h('p', { class: 'gris' }, 'Si mucha gente añade a la bolsa pero pocos pagan, revisa precios, gastos o el proceso de pago.')),
+      h('div', { class: 'cuadricula dos' },
+        listaBarras('De dónde llegan', r.origenes, (x) => x.origen, (x) => x.visitantes),
+        listaBarras('Países', r.paises, (x) => pais(x.pais) || 'Desconocido', (x) => x.visitantes),
+        listaBarras('Dispositivos', r.dispositivos, (x) => x.dispositivo, (x) => x.visitantes),
+        listaBarras('Campañas (enlaces con utm_campaign)', r.campanas, (x) => x.campana, (x) => x.visitantes, 'Ninguna todavía. Añade ?utm_source=instagram&utm_campaign=navidad a tus enlaces para medirlas.')),
+      listaBarras('Páginas más vistas', r.paginas, (x) => nombreRuta(x.ruta), (x) => x.vistas),
+      h('div', { class: 'caja' }, h('h3', {}, 'Productos: vistos, en la bolsa y vendidos'),
+        r.productos.length ? h('div', { class: 'tabla-scroll' }, h('table', { class: 'tabla' },
+          h('thead', {}, h('tr', {}, h('th', {}, 'Producto'), h('th', { class: 'num' }, 'Visitas'), h('th', { class: 'num' }, 'A la bolsa'), h('th', { class: 'num' }, 'Vendidos'), h('th', { class: 'num' }, 'Ingresos'), h('th', { class: 'num' }, 'Conversión'))),
+          h('tbody', {}, r.productos.map((x) => h('tr', {},
+            h('td', {}, nombreProd(x.id)), h('td', { class: 'num' }, numero(x.vistas)), h('td', { class: 'num' }, numero(x.bolsa)),
+            h('td', { class: 'num' }, numero(x.vendidos)), h('td', { class: 'num' }, dinero(x.ingresos)),
+            h('td', { class: 'num' }, x.vistas ? `${(Math.round(((x.vendidos || 0) / x.vistas) * 1000) / 10).toString().replace('.', ',')} %` : '–'))))))
+          : h('p', { class: 'gris' }, 'Todavía no hay datos.'),
+        h('p', { class: 'gris' }, 'Un producto con muchas visitas y pocas ventas suele necesitar mejores fotos, texto o precio.')));
+  };
+
+  const pintarSeo = (g) => {
+    if (!g.configurado) {
+      return seo.replaceChildren(h('div', { class: 'caja' }, h('h3', {}, 'Google Search Console todavía no está conectado'),
+        h('p', {}, 'Cuando lo conectes verás aquí cuántas veces sales en Google, los clics, la posición media y qué búsquedas te traen visitas.'),
+        h('p', {}, h('a', { href: 'https://github.com/dicadesign/dicakultur/blob/main/ADMIN.md#estadísticas-y-seo', target: '_blank', rel: 'noopener' }, 'Ver los pasos para conectarlo ↗'))));
+    }
+    if (g.error) return seo.replaceChildren(h('div', { class: 'caja' }, h('h3', {}, 'Google Search Console'), h('p', { class: 'error' }, g.error)));
+    const tablaSeo = (titulo, filas, etiqueta) => h('div', { class: 'caja' }, h('h3', {}, titulo),
+      filas.length ? h('div', { class: 'tabla-scroll' }, h('table', { class: 'tabla' },
+        h('thead', {}, h('tr', {}, h('th', {}, titulo.split(' ')[0]), h('th', { class: 'num' }, 'Clics'), h('th', { class: 'num' }, 'Impresiones'), h('th', { class: 'num' }, 'CTR'), h('th', { class: 'num' }, 'Posición'))),
+        h('tbody', {}, filas.map((x) => h('tr', {}, h('td', {}, etiqueta(x.claves[0])), h('td', { class: 'num' }, numero(x.clics)), h('td', { class: 'num' }, numero(x.impresiones)),
+          h('td', { class: 'num' }, `${String(x.ctr).replace('.', ',')} %`), h('td', { class: 'num' }, String(x.posicion).replace('.', ',')))))))
+        : h('p', { class: 'gris' }, 'Todavía no hay datos (Google tarda unos días en mostrarlos).'));
+    const t = g.total;
+    const dias = g.dias.length ? g.dias : [];
+    seo.replaceChildren(
+      h('div', { class: 'kpis' },
+        kpi('Impresiones', numero(t.impresiones), 'veces que saliste en Google'),
+        kpi('Clics', numero(t.clics), 'visitas desde Google'),
+        kpi('CTR', `${String(t.ctr).replace('.', ',')} %`, 'clics por cada 100 impresiones'),
+        kpi('Posición media', String(t.posicion).replace('.', ','), '1 = primer resultado')),
+      dias.length ? h('div', { class: 'caja' }, h('h3', {}, 'Clics desde Google por día'), graficoDias(dias, 'clics', 'Clics')) : '',
+      tablaSeo('Búsquedas que te traen visitas', g.busquedas, (q) => q),
+      tablaSeo('Páginas en Google', g.paginas, (u) => nombreRuta(u.replace(/^https?:\/\/[^/]+/, '') || '/')),
+      h('div', { class: 'caja' }, h('h3', {}, 'Sitemap e indexación'),
+        g.sitemaps.length ? g.sitemaps.map((s) => h('p', {}, h('strong', {}, s.ruta), ` · ${numero(s.enviadas)} páginas enviadas · `,
+          s.errores ? h('span', { class: 'error' }, `${s.errores} errores`) : 'sin errores', s.avisos ? ` · ${s.avisos} avisos` : '',
+          s.ultimaLectura ? ` · Google lo leyó el ${fecha(s.ultimaLectura)}` : ''))
+          : h('p', {}, 'Todavía no has enviado el sitemap. En Search Console → Sitemaps, añade ', h('code', {}, 'https://dicakultur.com/sitemap.xml'), '.')),
+      h('p', { class: 'gris' }, 'Los datos de Google llegan con 2–3 días de retraso y se actualizan cada 6 horas.'));
+  };
+
+  const cargar = async () => {
+    const { desde, hasta } = rangoActual();
+    const q = `?desde=${desde}&hasta=${hasta}${f.prueba ? '&prueba=1' : ''}`;
+    cont.replaceChildren(h('p', { class: 'cargando' }, 'Cargando estadísticas…'));
+    seo.replaceChildren(h('p', { class: 'cargando' }, 'Consultando Google…'));
+    if (!S.contenido) await cargarContenido().catch(() => {});
+    api('/estadisticas' + q).then(pintar).catch((e) => cont.replaceChildren(h('p', { class: 'error' }, e.message)));
+    api('/estadisticas/google' + q).then(pintarSeo).catch((e) => seo.replaceChildren(h('p', { class: 'error' }, e.message)));
+  };
+  cargar();
+
+  return [
+    h('div', { class: 'cabecera' },
+      h('div', {}, h('h1', {}, 'Estadísticas'), h('p', {}, 'Visitas anónimas, sin cookies: no se guarda la IP ni ningún dato personal.')),
+      h('div', { class: 'fila-botones' },
+        h('select', { 'aria-label': 'Periodo', style: 'width: auto', onchange: (e) => { f.dias = Number(e.target.value); cargar(); } },
+          PERIODOS.map(([n, t]) => h('option', { value: n, selected: n === f.dias }, t))),
+        h('label', { class: 'check', style: 'font-weight: 500' }, h('input', { type: 'checkbox', onchange: (e) => { f.prueba = e.target.checked; cargar(); } }), 'Incluir compras de prueba'))),
+    cont,
+    h('h2', { class: 'titulo-seccion' }, 'SEO: cómo te encuentra Google'),
+    seo,
+  ];
+}
+
 // ======================= usuarios =======================
 
 function vistaUsuarios() {
@@ -1472,6 +1626,7 @@ function rutaActual() {
     case 'usuarios': return vistaUsuarios();
     case 'pedidos': return vistaPedidos();
     case 'impuestos': return vistaImpuestos();
+    case 'estadisticas': return vistaEstadisticas();
     case 'clientes': return id ? vistaCliente(decodeURIComponent(id)) : vistaClientes();
     default:
       location.replace('#/productos');

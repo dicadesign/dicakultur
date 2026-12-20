@@ -7,6 +7,7 @@
 //   /api/...                  inicio de sesión con 2FA, contenido, fotos y publicación
 //   GET /api/exportar          contenido publicado (lo usa la web al generarse)
 //   GET /media/<archivo>       fotos subidas desde el panel
+//   POST /e                   estadísticas anónimas de visitas (sin cookies; ver stats.js)
 //
 // Los precios salen SIEMPRE del contenido publicado (nunca del navegador).
 // Variables en Cloudflare (Settings → Variables and Secrets):
@@ -17,12 +18,15 @@
 //   SITIO                (texto)    https://dicakultur.com
 //   TERMINOS             (texto)    "si" para exigir aceptar las condiciones en Stripe
 //   IMPUESTOS            (texto)    "stripe" = Stripe Tax calcula el IVA según el país del comprador (requiere activarlo en Stripe)
+//   GSC_CUENTA           (secreto)  clave JSON de la cuenta de servicio de Google (Search Console, solo lectura)
+//   GSC_SITIO            (texto)    propiedad de Search Console, por defecto sc-domain:dicakultur.com
 //   IVA_PRECIOS          (texto)    "incluido" (los precios ya llevan el IVA) o "anadido" (el IVA se suma al pagar)
 
 import { preparar, leerPublicado, leerAjuste } from './db.js';
 import { api } from './admin.js';
 import { stripe } from './stripe.js';
 import { guardarSesion, EXPANDIR } from './pedidos.js';
+import { registrarEvento } from './stats.js';
 
 function cors(env, extra = {}) {
   return {
@@ -157,7 +161,7 @@ async function verMedia(env, nombre) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const { pathname } = url;
     try {
@@ -168,6 +172,13 @@ export default {
         return await api(request, env, url);
       }
       if (pathname.startsWith('/media/')) return await verMedia(env, pathname.slice(7));
+      if (pathname === '/e' && request.method === 'POST') {
+        // Se responde al momento; el registro se termina en segundo plano.
+        const largo = Number(request.headers.get('Content-Length') || 0);
+        const texto = largo <= 2000 ? await request.text().catch(() => '') : '';
+        if (env.DB && texto) ctx.waitUntil(preparar(env).then(() => registrarEvento(request, env, texto)).catch((e) => console.error('estadisticas', e)));
+        return new Response(null, { status: 204, headers: cors(env, { 'Cache-Control': 'no-store' }) });
+      }
 
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(env) });
       if (pathname === '/checkout' || pathname === '/pedido') {

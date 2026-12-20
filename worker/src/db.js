@@ -1,4 +1,5 @@
 import { ESQUEMA_PEDIDOS } from './pedidos.js';
+import { ESQUEMA_STATS } from './stats.js';
 
 // Base de datos del panel (Cloudflare D1, plan gratuito).
 //
@@ -50,7 +51,7 @@ let listo = null;
 export function preparar(env) {
   if (!listo) {
     listo = (async () => {
-      await env.DB.batch([...ESQUEMA, ...ESQUEMA_PEDIDOS].map((s) => env.DB.prepare(s)));
+      await env.DB.batch([...ESQUEMA, ...ESQUEMA_PEDIDOS, ...ESQUEMA_STATS].map((s) => env.DB.prepare(s)));
       // Columnas añadidas después de crear las tablas (falla sin problema si ya existen).
       for (const s of MIGRACIONES) {
         try { await env.DB.prepare(s).run(); } catch { /* ya existe */ }

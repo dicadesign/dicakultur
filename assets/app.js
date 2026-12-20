@@ -7,6 +7,23 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var eur = function (n) { return n == null ? '[PRECIO]' : (Number.isInteger(n) ? n : n.toFixed(2).replace('.', ',')) + ' €'; };
 
+  // ---------- estadísticas anónimas (sin cookies; ver worker/src/stats.js) ----------
+  function track(tipo, extra) {
+    if (!CONFIG.checkoutApi || !navigator.sendBeacon) return;
+    try {
+      var d = { t: tipo, r: location.pathname };
+      for (var k in extra) if (extra[k]) d[k] = extra[k];
+      navigator.sendBeacon(CONFIG.checkoutApi.replace(/\/$/, '') + '/e', JSON.stringify(d));
+    } catch (e) {}
+  }
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var m = location.pathname.match(/^\/producto\/([^\/]+)/);
+    var ref = '';
+    try { ref = document.referrer && new URL(document.referrer).host !== location.host ? document.referrer : (document.referrer ? location.origin : ''); } catch (e) {}
+    track('vista', { ref: ref, u: q.get('utm_source'), c: q.get('utm_campaign'), p: m && m[1] });
+  })();
+
   // ---------- bolsa ----------
   var catalog = {};
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
@@ -56,6 +73,7 @@
     var items = Object.keys(bag).map(function (id) { return { id: id, qty: bag[id] }; });
     var note = $('[data-checkout-note]');
     btn.disabled = true; btn.textContent = 'Abriendo el pago…';
+    track('pago');
     fetch(CONFIG.checkoutApi.replace(/\/$/, '') + '/checkout', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: items })
     }).then(function (r) { return r.json(); }).then(function (d) {
@@ -85,6 +103,7 @@
       var qty = 1;
       if (t.hasAttribute('data-add-qty')) { var q = $('[data-qty]'); qty = q ? parseInt(q.textContent, 10) || 1 : 1; }
       add(t.getAttribute('data-add'), qty);
+      track('bolsa', { p: t.getAttribute('data-add') });
       var msg = $('[data-added]');
       if (t.hasAttribute('data-added-msg') && msg) msg.hidden = false;
       else if (!t.dataset.busy) {
@@ -95,9 +114,13 @@
     } else if (t.hasAttribute('data-bag-open')) openBag();
     else if (t.hasAttribute('data-bag-close')) closeBag();
     else if (t.hasAttribute('data-checkout') && CONFIG.checkoutApi) checkout(t);
-    else if (t.hasAttribute('data-print')) window.print();
+    else if (t.hasAttribute('data-print')) { track('plantilla'); window.print(); }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeBag(); });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[download]');
+    if (a && /^\/plantilla/.test(location.pathname)) track('plantilla');
+  });
   window.addEventListener('storage', function (e) { if (e.key === KEY) render(); });
 
   // ---------- encabezado fijo y menú hamburguesa ----------

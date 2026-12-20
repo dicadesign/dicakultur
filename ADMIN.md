@@ -52,6 +52,8 @@ Sin este paso, la web se actualiza sola en un máximo de unos 15 minutos despué
 En **Análisis → Estadísticas**: visitantes, páginas vistas, origen (Google, Instagram…), país, dispositivo, campañas, el camino hasta la compra (bolsa → pago → compra), conversión por producto y uso de la plantilla gratis.
 
 - **Sin cookies:** no se guarda la IP ni ningún dato personal. Para contar visitantes únicos se usa una huella que cambia cada día y no se puede revertir. Las visitas se borran a los 400 días.
+- **Live-View** (Análisis → Live-View): visitantes de los últimos 5 minutos en un globo que se puede girar, qué páginas están viendo, quién tiene algo en la bolsa o está pagando y las ventas de hoy. Se actualiza cada 10 segundos.
+- **Datos de cada visita:** aparato, sistema operativo, navegador, idioma, tamaño de pantalla, país, región y ciudad aproximadas, origen, hora, tiempo en la página, rebote, búsquedas en la tienda y clics hacia fuera.
 - **Campañas:** añade `?utm_source=instagram&utm_campaign=navidad` a los enlaces que compartas para ver cuánta gente llega por cada uno.
 - Coste: 0 €. Entra en el plan gratuito de Cloudflare (si algún día se supera el límite diario, ese día simplemente dejan de contarse visitas).
 

@@ -533,6 +533,7 @@ function pintarPanel(contenido) {
       enlaceMenu('#/productos', 'Productos'),
       enlaceMenu('#/paquetes', 'Paquetes')]),
     grupoMenu('analisis', 'Análisis', [
+      enlaceMenu('#/live', 'Live-View'),
       enlaceMenu('#/estadisticas', 'Estadísticas')]),
     grupoMenu('ventas', 'Ventas', [
       enlaceMenu('#/pedidos', 'Pedidos'),
@@ -1417,6 +1418,20 @@ function graficoDias(filas, campo, nombre) {
     h('div', { class: 'grafico-fechas' }, marcas.map((f) => h('span', {}, fmt(f.dia)))));
 }
 
+// Barras por categoría (horas del día, días de la semana).
+function graficoCategorias(filas, etiqueta, nombre, cadaCuantas = 1) {
+  const max = Math.max(1, ...filas.map((f) => f.vistas));
+  return h('div', { class: 'grafico' },
+    h('div', { class: 'grafico-eje' }, h('span', {}, numero(max)), h('span', {}, '0')),
+    h('div', { class: 'grafico-barras', role: 'img', 'aria-label': nombre },
+      filas.map((f) => h('div', { class: 'barra-dia', title: `${etiqueta(f.clave)}: ${numero(f.vistas)} páginas vistas` },
+        h('i', { style: `height: ${Math.round((f.vistas / max) * 100)}%` })))),
+    h('div', { class: 'grafico-fechas categorias' }, filas.map((f, i) => h('span', {}, i % cadaCuantas ? '' : etiqueta(f.clave)))));
+}
+
+const duracion = (s) => (s == null ? '–' : s < 60 ? `${Math.round(s)} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`);
+const SEMANA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
 // Tabla con barra proporcional detrás de cada valor.
 function listaBarras(titulo, filas, etiqueta, valor, vacio = 'Todavía no hay datos.') {
   const max = Math.max(1, ...filas.map(valor));
@@ -1457,7 +1472,9 @@ function vistaEstadisticas() {
         kpi('Compras', numero(a.compras), dinero(a.ingresos), variacion(a.compras, b.compras)),
         kpi('Conversión', `${String(a.conversion).replace('.', ',')} %`, 'compras por cada 100 visitantes', variacion(a.conversion, b.conversion)),
         kpi('Ingresos por visitante', dinero(a.ingresoPorVisitante), '', variacion(a.ingresoPorVisitante, b.ingresoPorVisitante)),
-        kpi('Plantilla gratis', numero(a.plantilla), 'impresiones y descargas', variacion(a.plantilla, b.plantilla))),
+        kpi('Plantilla gratis', numero(a.plantilla), 'impresiones y descargas', variacion(a.plantilla, b.plantilla)),
+        kpi('Tiempo por visita', duracion(a.segundosPorVisita), 'media, con la página a la vista'),
+        kpi('Rebote', `${String(a.rebote).replace('.', ',')} %`, 'se fueron tras ver 1 página sin hacer nada')),
       h('p', { class: 'gris', style: 'margin: -6px 0 18px' }, `Comparado con el periodo anterior (${diaCorto(r.anterior.desde)} – ${diaCorto(r.anterior.hasta)}).`),
       h('div', { class: 'caja' }, h('h3', {}, 'Visitantes por día'), graficoDias(r.dias, 'visitantes', 'Visitantes')),
       h('div', { class: 'caja' }, h('h3', {}, 'Del visitante a la compra'),
@@ -1465,12 +1482,41 @@ function vistaEstadisticas() {
           paso('visitantes', e.visitantes, 0), paso('añadieron algo a la bolsa', e.bolsa, e.visitantes),
           paso('empezaron a pagar', e.pago, e.visitantes), paso('compraron', e.compras, e.visitantes)),
         h('p', { class: 'gris' }, 'Si mucha gente añade a la bolsa pero pocos pagan, revisa precios, gastos o el proceso de pago.')),
+      h('h2', { class: 'titulo-seccion' }, 'De dónde llegan'),
       h('div', { class: 'cuadricula dos' },
-        listaBarras('De dónde llegan', r.origenes, (x) => x.origen, (x) => x.visitantes),
-        listaBarras('Países', r.paises, (x) => pais(x.pais) || 'Desconocido', (x) => x.visitantes),
-        listaBarras('Dispositivos', r.dispositivos, (x) => x.dispositivo, (x) => x.visitantes),
+        listaBarras('Origen', r.origenes, (x) => x.origen, (x) => x.visitantes),
         listaBarras('Campañas (enlaces con utm_campaign)', r.campanas, (x) => x.campana, (x) => x.visitantes, 'Ninguna todavía. Añade ?utm_source=instagram&utm_campaign=navidad a tus enlaces para medirlas.')),
-      listaBarras('Páginas más vistas', r.paginas, (x) => nombreRuta(x.ruta), (x) => x.vistas),
+      h('h2', { class: 'titulo-seccion' }, 'Dónde están'),
+      h('div', { class: 'cuadricula dos' },
+        listaBarras('Países', r.paises, (x) => pais(x.pais) || 'Desconocido', (x) => x.visitantes),
+        listaBarras('Ciudades y regiones (aproximado)', r.lugares, (x) => [x.ciudad, x.region, pais(x.pais)].filter(Boolean).join(' · '), (x) => x.visitantes)),
+      h('h2', { class: 'titulo-seccion' }, 'Con qué se conectan'),
+      h('div', { class: 'cuadricula dos' },
+        listaBarras('Aparato', r.dispositivos, (x) => x.dispositivo, (x) => x.visitantes),
+        listaBarras('Sistema operativo', r.sistemas, (x) => x.nombre, (x) => x.visitantes),
+        listaBarras('Navegador', r.navegadores, (x) => x.nombre, (x) => x.visitantes),
+        listaBarras('Tamaño de pantalla', r.pantallas, (x) => x.nombre, (x) => x.visitantes),
+        listaBarras('Idioma del navegador', r.idiomas, (x) => x.nombre, (x) => x.visitantes)),
+      h('h2', { class: 'titulo-seccion' }, 'Cuándo visitan (hora de Alemania)'),
+      h('div', { class: 'cuadricula dos' },
+        h('div', { class: 'caja' }, h('h3', {}, 'Hora del día'), graficoCategorias(r.porHora, (k) => `${k} h`, 'Páginas vistas por hora', 3)),
+        h('div', { class: 'caja' }, h('h3', {}, 'Día de la semana'), graficoCategorias(r.porSemana, (k) => SEMANA[k], 'Páginas vistas por día de la semana'))),
+      h('h2', { class: 'titulo-seccion' }, 'Qué hacen en la web'),
+      h('div', { class: 'caja' }, h('h3', {}, 'Páginas'),
+        r.paginas.length ? h('div', { class: 'tabla-scroll' }, h('table', { class: 'tabla' },
+          h('thead', {}, h('tr', {}, h('th', {}, 'Página'), h('th', { class: 'num' }, 'Vistas'), h('th', { class: 'num', title: 'Veces que fue la primera página de la visita' }, 'Entradas'), h('th', { class: 'num' }, 'Tiempo medio'))),
+          h('tbody', {}, r.paginas.map((x) => h('tr', {}, h('td', {}, nombreRuta(x.ruta)), h('td', { class: 'num' }, numero(x.vistas)), h('td', { class: 'num' }, numero(x.entradas)), h('td', { class: 'num' }, duracion(x.segundos)))))))
+          : h('p', { class: 'gris' }, 'Todavía no hay datos.'),
+        h('p', { class: 'gris' }, '«Entradas» = veces que esa página fue la primera que vieron al llegar.')),
+      h('div', { class: 'cuadricula dos' },
+        h('div', { class: 'caja' }, h('h3', {}, 'Búsquedas en la tienda'),
+          r.busquedas.length ? h('div', { class: 'tabla-scroll' }, h('table', { class: 'tabla' },
+            h('thead', {}, h('tr', {}, h('th', {}, 'Buscaron'), h('th', { class: 'num' }, 'Veces'), h('th', { class: 'num' }, 'Resultados'))),
+            h('tbody', {}, r.busquedas.map((x) => h('tr', {}, h('td', {}, x.texto), h('td', { class: 'num' }, numero(x.veces)),
+              h('td', { class: 'num' }, x.resultados ? numero(x.resultados) : h('span', { class: 'error' }, 'ninguno')))))))
+            : h('p', { class: 'gris' }, 'Nadie ha buscado nada todavía.'),
+          h('p', { class: 'gris' }, 'Las búsquedas sin resultados son ideas de productos o de palabras que faltan en tus textos.')),
+        listaBarras('Clics hacia fuera de la web', r.fuera, (x) => x.nombre, (x) => x.visitantes, 'Ninguno todavía.')),
       h('div', { class: 'caja' }, h('h3', {}, 'Productos: vistos, en la bolsa y vendidos'),
         r.productos.length ? h('div', { class: 'tabla-scroll' }, h('table', { class: 'tabla' },
           h('thead', {}, h('tr', {}, h('th', {}, 'Producto'), h('th', { class: 'num' }, 'Visitas'), h('th', { class: 'num' }, 'A la bolsa'), h('th', { class: 'num' }, 'Vendidos'), h('th', { class: 'num' }, 'Ingresos'), h('th', { class: 'num' }, 'Conversión'))),
@@ -1535,6 +1581,198 @@ function vistaEstadisticas() {
     cont,
     h('h2', { class: 'titulo-seccion' }, 'SEO: cómo te encuentra Google'),
     seo,
+  ];
+}
+
+// ======================= live-view =======================
+
+function cargarTierra() {
+  if (window.DK_TIERRA) return Promise.resolve();
+  return new Promise((ok, mal) => {
+    const s = document.createElement('script');
+    s.src = '/admin/tierra.js';
+    s.onload = ok;
+    s.onerror = () => mal(new Error('No se pudo cargar el mapa.'));
+    document.head.append(s);
+  });
+}
+
+function minigrafico(valores) {
+  const max = Math.max(1, ...valores);
+  const pts = valores.map((v, i) => `${(i / (valores.length - 1)) * 100},${28 - (v / max) * 26}`).join(' ');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 100 30');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('class', 'mini');
+  svg.setAttribute('aria-hidden', 'true');
+  const l = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+  l.setAttribute('points', pts);
+  svg.append(l);
+  return svg;
+}
+
+// Globo terráqueo de puntos que se puede girar con el ratón o el dedo.
+function crearGlobo() {
+  const canvas = h('canvas', { class: 'globo-lienzo', 'aria-label': 'Globo con la ubicación aproximada de los visitantes actuales', role: 'img' });
+  const tip = h('div', { class: 'globo-tip', hidden: true });
+  const caja = h('div', { class: 'globo' }, canvas, tip,
+    h('div', { class: 'globo-leyenda' }, h('span', {}, h('i', { class: 'punto-visita' }), 'Visitantes ahora'), h('span', {}, h('i', { class: 'punto-pago' }), 'En el pago')),
+    h('div', { class: 'globo-zoom' },
+      h('button', { type: 'button', 'aria-label': 'Acercar', onclick: () => { est.zoom = Math.min(3.2, est.zoom * 1.25); } }, '+'),
+      h('button', { type: 'button', 'aria-label': 'Alejar', onclick: () => { est.zoom = Math.max(0.8, est.zoom / 1.25); } }, '−')));
+  const est = { lon: -10, lat: 25, zoom: 1, puntos: [], arrastre: null, quieto: 0, destino: null };
+  const ctx = canvas.getContext('2d');
+  const rad = Math.PI / 180;
+
+  const proyectar = (lat, lon, R, cx, cy) => {
+    const l = (lon + est.lon) * rad, f = lat * rad, f0 = est.lat * rad;
+    const z = Math.sin(f0) * Math.sin(f) + Math.cos(f0) * Math.cos(f) * Math.cos(l);
+    return { x: cx + R * Math.cos(f) * Math.sin(l), y: cy - R * (Math.cos(f0) * Math.sin(f) - Math.sin(f0) * Math.cos(f) * Math.cos(l)), z };
+  };
+
+  const dibujar = (t) => {
+    if (!canvas.isConnected) return;
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth, alto = canvas.clientHeight;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(alto * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(alto * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, alto);
+    // Giro suave hacia un lugar elegido, o giro automático si nadie lo toca.
+    if (est.destino) {
+      est.lon += (est.destino.lon - est.lon) * 0.08;
+      est.lat += (est.destino.lat - est.lat) * 0.08;
+      if (Math.abs(est.destino.lon - est.lon) < 0.2 && Math.abs(est.destino.lat - est.lat) < 0.2) est.destino = null;
+    } else if (!est.arrastre && Date.now() - est.quieto > 4000) est.lon += 0.06;
+    const R = Math.min(w, alto) * 0.43 * est.zoom, cx = w / 2, cy = alto / 2;
+    const fondo = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.1, cx, cy, R);
+    fondo.addColorStop(0, '#f2f6fc'); fondo.addColorStop(1, '#d6e2f1');
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = fondo; ctx.fill();
+    const T = window.DK_TIERRA || [];
+    const tam = Math.max(1.2, R / 190);
+    for (let i = 0; i < T.length; i += 2) {
+      const p = proyectar(T[i], T[i + 1], R, cx, cy);
+      if (p.z <= 0) continue;
+      ctx.fillStyle = `rgba(15,47,98,${(0.18 + p.z * 0.62).toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(p.x, p.y, tam, 0, Math.PI * 2); ctx.fill();
+    }
+    const pulso = (Math.sin((t || 0) / 380) + 1) / 2;
+    est.visibles = [];
+    for (const m of est.puntos) {
+      const p = proyectar(m.lat, m.lon, R, cx, cy);
+      if (p.z <= 0.05) continue;
+      const color = m.pagando ? '29,122,70' : '255,205,5';
+      const r = 5 + Math.min(6, Math.sqrt(m.visitantes + m.pagando) * 2);
+      ctx.beginPath(); ctx.arc(p.x, p.y, r + 4 + pulso * 7, 0, Math.PI * 2); ctx.fillStyle = `rgba(${color},${(0.35 - pulso * 0.3).toFixed(2)})`; ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fillStyle = `rgb(${color})`; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#0f2f62'; ctx.stroke();
+      est.visibles.push({ x: p.x, y: p.y, r: r + 4, m });
+    }
+    requestAnimationFrame(dibujar);
+  };
+
+  canvas.addEventListener('pointerdown', (e) => { est.arrastre = { x: e.clientX, y: e.clientY, lon: est.lon, lat: est.lat }; est.destino = null; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', (e) => {
+    const b = canvas.getBoundingClientRect();
+    if (est.arrastre) {
+      const k = 0.35 / est.zoom;
+      est.lon = est.arrastre.lon + (e.clientX - est.arrastre.x) * k;
+      est.lat = Math.max(-80, Math.min(80, est.arrastre.lat + (e.clientY - est.arrastre.y) * k));
+      tip.hidden = true;
+      return;
+    }
+    const x = e.clientX - b.left, y = e.clientY - b.top;
+    const hit = (est.visibles || []).find((v) => Math.hypot(v.x - x, v.y - y) <= v.r);
+    tip.hidden = !hit;
+    if (hit) {
+      const m = hit.m;
+      tip.textContent = `${[m.ciudad, m.region, pais(m.pais)].filter(Boolean).join(' · ') || 'Ubicación aproximada'} — ${m.visitantes} ${m.visitantes === 1 ? 'visitante' : 'visitantes'}${m.pagando ? `, ${m.pagando} en el pago` : ''}`;
+      tip.style.left = `${x + 14}px`; tip.style.top = `${y + 10}px`;
+    }
+  });
+  const soltar = () => { est.arrastre = null; est.quieto = Date.now(); };
+  canvas.addEventListener('pointerup', soltar);
+  canvas.addEventListener('pointercancel', soltar);
+  canvas.addEventListener('pointerleave', () => { tip.hidden = true; });
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); est.zoom = Math.max(0.8, Math.min(3.2, est.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); est.quieto = Date.now(); }, { passive: false });
+
+  return {
+    caja,
+    iniciar: () => requestAnimationFrame(dibujar),
+    puntos: (lista) => { est.puntos = lista; },
+    irA: (lat, lon) => {
+      let d = -lon;
+      while (d - est.lon > 180) d -= 360;
+      while (d - est.lon < -180) d += 360;
+      est.destino = { lat: Math.max(-60, Math.min(70, lat)), lon: d };
+      est.quieto = Date.now();
+    },
+  };
+}
+
+function vistaLive() {
+  const f = { prueba: false };
+  const globo = crearGlobo();
+  const izquierda = h('div', { class: 'live-datos' }, h('p', { class: 'cargando' }, 'Conectando…'));
+  const estado = h('span', { class: 'live-estado' }, h('i', {}), 'En directo');
+  let primera = true;
+
+  const lugarTexto = (x) => [x.ciudad, x.region, pais(x.pais)].filter(Boolean).join(' · ') || 'Desconocido';
+  const tarjeta = (titulo, valor, extra) => h('div', { class: 'kpi' }, h('span', { class: 'kpi-titulo' }, titulo), h('strong', {}, valor), extra || '');
+
+  const pintar = (r) => {
+    globo.puntos(r.puntos.map((p) => ({ ...p, visitantes: p.visitantes || 0, pagando: p.pagando || 0 })));
+    if (primera && r.puntos.length) { const p = r.puntos[0]; globo.irA(p.lat, p.lon); }
+    primera = false;
+    const c = r.comportamiento;
+    izquierda.replaceChildren(
+      h('div', { class: 'kpis dos' },
+        tarjeta('Visitantes ahora', numero(r.actuales), h('div', { class: 'kpi-pie' }, minigrafico(r.ultimaHora), h('small', {}, 'última hora'))),
+        tarjeta('Ventas de hoy', dinero(r.hoy.ingresos), h('span', { class: 'kpi-pie' }, `${numero(r.hoy.pedidos)} ${r.hoy.pedidos === 1 ? 'pedido' : 'pedidos'}`)),
+        tarjeta('Visitantes hoy', numero(r.hoy.visitantes), h('span', { class: 'kpi-pie' }, `${numero(r.hoy.vistas)} páginas vistas`)),
+        tarjeta('Conversión hoy', r.hoy.visitantes ? `${String(Math.round((r.hoy.pedidos / r.hoy.visitantes) * 1000) / 10).replace('.', ',')} %` : '–', h('span', { class: 'kpi-pie' }, 'compras por cada 100 visitantes'))),
+      h('div', { class: 'caja' }, h('h3', {}, 'Qué están haciendo (últimos 10 minutos)'),
+        h('div', { class: 'embudo tres' },
+          h('div', { class: 'paso' }, h('strong', {}, numero(c.bolsa)), h('span', {}, 'con algo en la bolsa')),
+          h('div', { class: 'paso' }, h('strong', {}, numero(c.pago)), h('span', {}, 'en la página de pago')),
+          h('div', { class: 'paso' }, h('strong', {}, numero(c.compras)), h('span', {}, 'compraron')))),
+      listaBarras('Páginas que están viendo ahora', r.paginas, (x) => nombreRuta(x.ruta), (x) => x.visitantes, 'Nadie en este momento.'),
+      h('div', { class: 'caja' }, h('h3', {}, 'Lugares de hoy'),
+        r.lugares.length ? h('div', { class: 'barras' }, r.lugares.map((x) => {
+          const max = Math.max(1, ...r.lugares.map((y) => y.visitantes));
+          const punto = r.puntos.find((p) => p.ciudad === x.ciudad && p.pais === x.pais);
+          return h('button', { type: 'button', class: 'fila-barra boton-lugar', disabled: !punto, title: punto ? 'Ver en el globo' : 'Ahora no está conectado', onclick: () => punto && globo.irA(punto.lat, punto.lon) },
+            h('span', { class: 'fila-barra-fondo', style: `width: ${Math.round((x.visitantes / max) * 100)}%` }),
+            h('span', { class: 'fila-barra-texto' }, lugarTexto(x)), h('strong', {}, numero(x.visitantes)));
+        })) : h('p', { class: 'gris' }, 'Todavía no hay visitas hoy.')),
+      h('div', { class: 'caja' }, h('h3', {}, 'Ventas de hoy por producto'),
+        r.productos.length ? h('div', { class: 'barras' }, r.productos.map((x) => h('div', { class: 'fila-barra' },
+          h('span', { class: 'fila-barra-texto' }, `${S.contenido?.productos?.[x.id]?.nombre || x.nombre} × ${x.vendidos}`), h('strong', {}, dinero(x.ingresos)))))
+          : h('p', { class: 'gris' }, 'Ninguna venta hoy todavía.')));
+    estado.lastChild.textContent = `En directo · ${new Date(r.ahora).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+    estado.classList.remove('error');
+  };
+
+  const actualizar = async () => {
+    if (!izquierda.isConnected && !primera) return false;
+    if (document.visibilityState !== 'visible') return true;
+    try { pintar(await api('/estadisticas/live' + (f.prueba ? '?prueba=1' : ''))); }
+    catch (e) { estado.lastChild.textContent = 'Sin conexión, reintentando…'; estado.classList.add('error'); }
+    return true;
+  };
+  (async () => {
+    await cargarTierra().catch(() => {});
+    if (!S.contenido) await cargarContenido().catch(() => {});
+    globo.iniciar();
+    await actualizar();
+    const id = setInterval(async () => { if (!(await actualizar())) clearInterval(id); }, 10000);
+  })();
+
+  return [
+    h('div', { class: 'cabecera' },
+      h('div', {}, h('h1', {}, 'Live-View'), h('p', {}, 'Lo que pasa en la web ahora mismo. Se actualiza cada 10 segundos. La ubicación es aproximada (ciudad).')),
+      h('div', { class: 'fila-botones' }, estado,
+        h('label', { class: 'check', style: 'font-weight: 500' }, h('input', { type: 'checkbox', onchange: (e) => { f.prueba = e.target.checked; actualizar(); } }), 'Incluir compras de prueba'))),
+    h('div', { class: 'live' }, izquierda, globo.caja),
   ];
 }
 
@@ -1627,6 +1865,7 @@ function rutaActual() {
     case 'pedidos': return vistaPedidos();
     case 'impuestos': return vistaImpuestos();
     case 'estadisticas': return vistaEstadisticas();
+    case 'live': return vistaLive();
     case 'clientes': return id ? vistaCliente(decodeURIComponent(id)) : vistaClientes();
     default:
       location.replace('#/productos');

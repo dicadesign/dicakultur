@@ -11,13 +11,22 @@
 
 import { leerAjuste, guardarAjuste } from './db.js';
 
-export const ESQUEMA_STATS = [
+export const ESQUEMA_STATS_BASE = [
   `CREATE TABLE IF NOT EXISTS visitas (id INTEGER PRIMARY KEY, dia TEXT NOT NULL, tipo TEXT NOT NULL, ruta TEXT, producto TEXT, origen TEXT, campana TEXT, pais TEXT, dispositivo TEXT, visitante TEXT)`,
+];
+// Columnas añadidas después (en una base ya creada se agregan con ALTER TABLE).
+export const MIGRACIONES_STATS = [
+  ...['so', 'navegador', 'region', 'ciudad', 'idioma', 'pantalla', 'hora INTEGER', 'semana INTEGER', 'valor INTEGER', 'texto', 'ts INTEGER', 'lat REAL', 'lon REAL']
+    .map((c) => `ALTER TABLE visitas ADD COLUMN ${c.includes(' ') ? c : c + ' TEXT'}`),
+  'CREATE INDEX IF NOT EXISTS visitas_ts ON visitas (ts)',
+];
+const ESQUEMA_STATS_2 = [
   `CREATE INDEX IF NOT EXISTS visitas_dia ON visitas (dia)`,
   `CREATE TABLE IF NOT EXISTS sal_diaria (dia TEXT PRIMARY KEY, valor TEXT NOT NULL)`,
 ];
+export const ESQUEMA_STATS = [...ESQUEMA_STATS_BASE, ...ESQUEMA_STATS_2];
 
-const TIPOS = new Set(['vista', 'bolsa', 'pago', 'plantilla']);
+const TIPOS = new Set(['vista', 'bolsa', 'pago', 'plantilla', 'tiempo', 'busqueda', 'fuera']);
 const BOTS = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|curl|wget|python|node-fetch|axios|monitor|uptime/i;
 const DIAS_GUARDADOS = 400;
 
@@ -60,6 +69,58 @@ function nombreFuente(u) {
   return u;
 }
 
+function sistemaDe(ua) {
+  if (/iPhone|iPad|iPod/.test(ua)) return 'iOS (iPhone/iPad)';
+  if (/Android/.test(ua)) return 'Android';
+  if (/Windows/.test(ua)) return 'Windows';
+  if (/CrOS/.test(ua)) return 'ChromeOS';
+  if (/Mac OS X|Macintosh/.test(ua)) return 'macOS';
+  if (/Linux/.test(ua)) return 'Linux';
+  return 'Otro';
+}
+
+function navegadorDe(ua) {
+  if (/Edg\//.test(ua)) return 'Edge';
+  if (/OPR\/|Opera/.test(ua)) return 'Opera';
+  if (/SamsungBrowser/.test(ua)) return 'Samsung Internet';
+  if (/Instagram/.test(ua)) return 'Instagram (navegador interno)';
+  if (/FBAN|FBAV/.test(ua)) return 'Facebook (navegador interno)';
+  if (/Firefox|FxiOS/.test(ua)) return 'Firefox';
+  if (/Chrome|CriOS/.test(ua)) return 'Chrome';
+  if (/Safari/.test(ua)) return 'Safari';
+  return 'Otro';
+}
+
+const IDIOMAS = (() => { try { return new Intl.DisplayNames(['es'], { type: 'language' }); } catch { return null; } })();
+function idiomaDe(l) {
+  const c = String(l || '').slice(0, 2).toLowerCase();
+  if (!/^[a-z]{2}$/.test(c)) return null;
+  try { const n = IDIOMAS?.of(c); return n ? n[0].toUpperCase() + n.slice(1) : c; } catch { return c; }
+}
+
+function pantallaDe(w) {
+  const n = Number(w);
+  if (!n || n < 200 || n > 8000) return null;
+  if (n <= 480) return 'Hasta 480 px (móvil)';
+  if (n <= 820) return '481–820 px (móvil grande / tableta)';
+  if (n <= 1280) return '821–1280 px (tableta / portátil)';
+  if (n <= 1920) return '1281–1920 px (ordenador)';
+  return 'Más de 1920 px (pantalla grande)';
+}
+
+// Hora y día de la semana en horario de Alemania (0 = lunes).
+const RELOJ = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hour: 'numeric', hourCycle: 'h23', weekday: 'short' });
+const DIAS_SEMANA = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+function horaLocal() {
+  const p = Object.fromEntries(RELOJ.formatToParts(new Date()).map((x) => [x.type, x.value]));
+  return { hora: Number(p.hour), semana: DIAS_SEMANA[p.weekday] ?? null };
+}
+
+function coord(x) {
+  const n = Number(x);
+  return Number.isFinite(n) && x !== null && x !== '' ? Math.round(n * 10) / 10 : null;
+}
+
 function dispositivoDe(ua) {
   if (/iPad|Tablet|PlayBook|Silk|(Android(?!.*Mobile))/i.test(ua)) return 'Tableta';
   if (/Mobi|iPhone|Android/i.test(ua)) return 'Móvil';
@@ -69,12 +130,12 @@ function dispositivoDe(ua) {
 const limpiar = (s, n) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f]/g, '').slice(0, n) : null) || null;
 
 // POST /e  (lo llama la web con navigator.sendBeacon; responde siempre 204)
-export async function registrarEvento(request, env, texto) {
+export async function registrarEvento(request, env, cuerpo) {
   const ua = request.headers.get('User-Agent') || '';
   if (!env.DB || BOTS.test(ua) || !ua) return;
-  if (!texto || texto.length > 2000) return;
+  if (!cuerpo || cuerpo.length > 2000) return;
   let b;
-  try { b = JSON.parse(texto); } catch { return; }
+  try { b = JSON.parse(cuerpo); } catch { return; }
   if (!b || !TIPOS.has(b.t)) return;
 
   const sitio = new URL(env.SITIO || 'https://dicakultur.com').hostname.replace(/^www\./, '');
@@ -94,8 +155,37 @@ export async function registrarEvento(request, env, texto) {
   const sal = await salDelDia(env, dia);
   const visitante = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${sal}|${ip}|${ua}`))).slice(0, 16);
 
-  await env.DB.prepare('INSERT INTO visitas (dia, tipo, ruta, producto, origen, campana, pais, dispositivo, visitante) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(dia, b.t, ruta, producto, origen, campana, request.cf?.country || null, dispositivoDe(ua), visitante).run();
+  const cf = request.cf || {};
+  const { hora, semana } = horaLocal();
+  let valor = null;
+  let texto = null;
+  if (b.t === 'tiempo') {
+    valor = Math.round(Number(b.s));
+    if (!(valor >= 1 && valor <= 1800)) return;
+  }
+  if (b.t === 'busqueda') {
+    texto = limpiar(String(b.q || '').trim().toLowerCase(), 60);
+    if (!texto || texto.length < 2) return;
+    valor = Math.max(0, Math.min(999, Math.round(Number(b.n) || 0)));
+  }
+  if (b.t === 'fuera') {
+    texto = limpiar(String(b.d || ''), 80);
+    if (!texto) return;
+  }
+  const esVista = b.t === 'vista';
+
+  await env.DB.prepare(
+    `INSERT INTO visitas (dia, tipo, ruta, producto, origen, campana, pais, dispositivo, visitante, so, navegador, region, ciudad, idioma, pantalla, hora, semana, valor, texto, ts, lat, lon)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).bind(
+    dia, b.t, ruta, producto, origen, esVista ? campana : null, cf.country || null, dispositivoDe(ua), visitante,
+    esVista ? sistemaDe(ua) : null, esVista ? navegadorDe(ua) : null,
+    esVista ? limpiar(cf.region, 60) : null, esVista ? limpiar(cf.city, 60) : null,
+    esVista ? idiomaDe(b.l) : null, esVista ? pantallaDe(b.w) : null,
+    hora, semana, valor, texto, Date.now(),
+    // Ubicación aproximada (ciudad, redondeada a ~10 km) solo para el Live-View.
+    esVista || b.t === 'pago' ? coord(cf.latitude) : null, esVista || b.t === 'pago' ? coord(cf.longitude) : null,
+  ).run();
 
   // De vez en cuando se borran las visitas de hace más de 400 días.
   if (Math.random() < 0.01) {
@@ -167,6 +257,30 @@ export async function informe(env, url) {
     todas(env, `SELECT campana, COUNT(DISTINCT dia || visitante) AS visitantes FROM visitas WHERE tipo = 'vista' AND campana IS NOT NULL AND dia BETWEEN ? AND ? GROUP BY campana ORDER BY visitantes DESC LIMIT 10`, d, h),
   ]);
 
+  const grupo = (col, limite = 15) => todas(env, `SELECT ${col} AS nombre, COUNT(DISTINCT dia || visitante) AS visitantes FROM visitas WHERE tipo = 'vista' AND ${col} IS NOT NULL AND dia BETWEEN ? AND ? GROUP BY ${col} ORDER BY visitantes DESC LIMIT ${limite}`, d, h);
+  const [sistemas, navegadores, idiomas, pantallas, lugares, horas, semana, entradas, tiempos, rebote, busquedas, fuera] = await Promise.all([
+    grupo('so'), grupo('navegador'), grupo('idioma'), grupo('pantalla'),
+    todas(env, `SELECT ciudad, region, pais, COUNT(DISTINCT dia || visitante) AS visitantes FROM visitas WHERE tipo = 'vista' AND ciudad IS NOT NULL AND dia BETWEEN ? AND ? GROUP BY ciudad, region, pais ORDER BY visitantes DESC LIMIT 20`, d, h),
+    todas(env, `SELECT hora AS clave, COUNT(*) AS vistas FROM visitas WHERE tipo = 'vista' AND hora IS NOT NULL AND dia BETWEEN ? AND ? GROUP BY hora`, d, h),
+    todas(env, `SELECT semana AS clave, COUNT(*) AS vistas FROM visitas WHERE tipo = 'vista' AND semana IS NOT NULL AND dia BETWEEN ? AND ? GROUP BY semana`, d, h),
+    todas(env, `SELECT ruta, COUNT(*) AS entradas FROM visitas WHERE tipo = 'vista' AND origen IS NOT NULL AND dia BETWEEN ? AND ? GROUP BY ruta`, d, h),
+    todas(env, `SELECT ruta, ROUND(AVG(valor)) AS segundos FROM visitas WHERE tipo = 'tiempo' AND dia BETWEEN ? AND ? GROUP BY ruta`, d, h),
+    env.DB.prepare(
+      `SELECT COUNT(*) AS visitas, SUM(vistas = 1 AND acciones = 0) AS rebotes, AVG(segundos) AS segundos FROM (
+         SELECT dia, visitante, SUM(tipo = 'vista') AS vistas, SUM(tipo IN ('bolsa', 'pago', 'plantilla', 'busqueda', 'fuera')) AS acciones, SUM(CASE WHEN tipo = 'tiempo' THEN valor ELSE 0 END) AS segundos
+         FROM visitas WHERE dia BETWEEN ? AND ? GROUP BY dia, visitante HAVING vistas > 0)`
+    ).bind(d, h).first(),
+    todas(env, `SELECT texto, COUNT(*) AS veces, MIN(valor) AS resultados FROM visitas WHERE tipo = 'busqueda' AND dia BETWEEN ? AND ? GROUP BY texto ORDER BY veces DESC LIMIT 20`, d, h),
+    todas(env, `SELECT texto AS nombre, COUNT(*) AS visitantes FROM visitas WHERE tipo = 'fuera' AND dia BETWEEN ? AND ? GROUP BY texto ORDER BY visitantes DESC LIMIT 15`, d, h),
+  ]);
+  const ent = Object.fromEntries(entradas.map((x) => [x.ruta, x.entradas]));
+  const tie = Object.fromEntries(tiempos.map((x) => [x.ruta, x.segundos]));
+  for (const pg of paginas) Object.assign(pg, { entradas: ent[pg.ruta] || 0, segundos: tie[pg.ruta] ?? null });
+  const porHora = Array.from({ length: 24 }, (_, i) => ({ clave: i, vistas: horas.find((x) => x.clave === i)?.vistas || 0 }));
+  const porSemana = Array.from({ length: 7 }, (_, i) => ({ clave: i, vistas: semana.find((x) => x.clave === i)?.vistas || 0 }));
+  actual.rebote = rebote?.visitas ? Math.round(((rebote.rebotes || 0) / rebote.visitas) * 1000) / 10 : 0;
+  actual.segundosPorVisita = Math.round(rebote?.segundos || 0);
+
   // Serie diaria completa (también los días sin visitas).
   const mapa = Object.fromEntries(porDia.map((x) => [x.dia, x]));
   const mapaC = Object.fromEntries(comprasDia.map((x) => [x.dia, x]));
@@ -186,8 +300,49 @@ export async function informe(env, url) {
     desde: d, hasta: h, anterior: { desde: pd, hasta: ph },
     resumen: actual, resumenAnterior: anterior, dias,
     paginas, origenes, paises, dispositivos, campanas,
+    sistemas, navegadores, idiomas, pantallas, lugares, porHora, porSemana, busquedas, fuera,
     embudo: { visitantes: actual.visitantes, bolsa: pasos.bolsa || 0, pago: pasos.pago || 0, compras: actual.compras },
     productos: Object.values(productos).sort((a, b) => (b.vistas || 0) - (a.vistas || 0)),
+  };
+}
+
+// ---------- Live-View (lo que pasa ahora mismo) ----------
+
+export async function informeLive(env, url) {
+  const prueba = url.searchParams.get('prueba') === '1';
+  const ahora = Date.now();
+  const hace5 = ahora - 5 * 60e3;
+  const hace10 = ahora - 10 * 60e3;
+  const hace60 = ahora - 60 * 60e3;
+  const dia = hoy();
+  const desdeHoy = `${dia}T00:00:00`;
+  const [actuales, puntos, paginas, comportamiento, compras10, minutos, hoyV, hoyP, lugares, productos] = await Promise.all([
+    env.DB.prepare('SELECT COUNT(DISTINCT visitante) AS n FROM visitas WHERE ts > ?').bind(hace5).first(),
+    todas(env, `SELECT lat, lon, MAX(ciudad) AS ciudad, MAX(region) AS region, MAX(pais) AS pais, COUNT(DISTINCT CASE WHEN tipo = 'vista' THEN visitante END) AS visitantes, COUNT(DISTINCT CASE WHEN tipo = 'pago' THEN visitante END) AS pagando
+                FROM visitas WHERE ts > ? AND lat IS NOT NULL AND tipo IN ('vista', 'pago') GROUP BY lat, lon`, hace10),
+    todas(env, `SELECT ruta, COUNT(*) AS visitantes FROM (SELECT visitante, ruta, MAX(ts) FROM visitas WHERE tipo = 'vista' AND ts > ? GROUP BY visitante) GROUP BY ruta ORDER BY visitantes DESC LIMIT 10`, hace5),
+    todas(env, `SELECT tipo, COUNT(DISTINCT visitante) AS n FROM visitas WHERE ts > ? AND tipo IN ('bolsa', 'pago') GROUP BY tipo`, hace10),
+    env.DB.prepare(`SELECT COUNT(*) AS n FROM pedidos WHERE estado = 'pagado' AND fecha >= ? AND (? OR prueba = 0)`).bind(new Date(hace10).toISOString(), prueba ? 1 : 0).first(),
+    todas(env, `SELECT CAST(ts / 60000 AS INTEGER) AS minuto, COUNT(DISTINCT visitante) AS n FROM visitas WHERE ts > ? GROUP BY minuto`, hace60),
+    env.DB.prepare(`SELECT COUNT(DISTINCT visitante) AS visitantes, SUM(tipo = 'vista') AS vistas FROM visitas WHERE dia = ?`).bind(dia).first(),
+    env.DB.prepare(`SELECT COUNT(*) AS pedidos, COALESCE(SUM(total), 0) AS ingresos FROM pedidos WHERE estado = 'pagado' AND fecha >= ? AND (? OR prueba = 0)`).bind(desdeHoy, prueba ? 1 : 0).first(),
+    todas(env, `SELECT ciudad, region, pais, COUNT(DISTINCT visitante) AS visitantes FROM visitas WHERE dia = ? AND tipo = 'vista' GROUP BY ciudad, region, pais ORDER BY visitantes DESC LIMIT 10`, dia),
+    todas(env, `SELECT l.articulo_id AS id, MAX(l.nombre) AS nombre, SUM(l.cantidad) AS vendidos, SUM(l.total) AS ingresos FROM pedido_lineas l JOIN pedidos p ON p.id = l.pedido_id
+                WHERE p.estado = 'pagado' AND p.fecha >= ? AND (? OR p.prueba = 0) GROUP BY l.articulo_id ORDER BY ingresos DESC LIMIT 10`, desdeHoy, prueba ? 1 : 0),
+  ]);
+  const minActual = Math.floor(ahora / 60000);
+  const mapa = Object.fromEntries(minutos.map((x) => [x.minuto, x.n]));
+  const pasos = Object.fromEntries(comportamiento.map((x) => [x.tipo, x.n]));
+  return {
+    ahora,
+    actuales: actuales?.n || 0,
+    ultimaHora: Array.from({ length: 60 }, (_, i) => mapa[minActual - 59 + i] || 0),
+    puntos,
+    paginas,
+    comportamiento: { bolsa: pasos.bolsa || 0, pago: pasos.pago || 0, compras: compras10?.n || 0 },
+    hoy: { visitantes: hoyV?.visitantes || 0, vistas: hoyV?.vistas || 0, pedidos: hoyP?.pedidos || 0, ingresos: Math.round((hoyP?.ingresos || 0) * 100) / 100 },
+    lugares,
+    productos,
   };
 }
 

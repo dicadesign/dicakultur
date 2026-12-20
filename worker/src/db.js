@@ -1,5 +1,5 @@
 import { ESQUEMA_PEDIDOS } from './pedidos.js';
-import { ESQUEMA_STATS } from './stats.js';
+import { ESQUEMA_STATS, MIGRACIONES_STATS } from './stats.js';
 
 // Base de datos del panel (Cloudflare D1, plan gratuito).
 //
@@ -53,7 +53,7 @@ export function preparar(env) {
     listo = (async () => {
       await env.DB.batch([...ESQUEMA, ...ESQUEMA_PEDIDOS, ...ESQUEMA_STATS].map((s) => env.DB.prepare(s)));
       // Columnas añadidas después de crear las tablas (falla sin problema si ya existen).
-      for (const s of MIGRACIONES) {
+      for (const s of [...MIGRACIONES, ...MIGRACIONES_STATS]) {
         try { await env.DB.prepare(s).run(); } catch { /* ya existe */ }
       }
       const hay = await env.DB.prepare('SELECT COUNT(*) AS n FROM docs').first();

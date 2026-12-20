@@ -21,7 +21,24 @@
     var m = location.pathname.match(/^\/producto\/([^\/]+)/);
     var ref = '';
     try { ref = document.referrer && new URL(document.referrer).host !== location.host ? document.referrer : (document.referrer ? location.origin : ''); } catch (e) {}
-    track('vista', { ref: ref, u: q.get('utm_source'), c: q.get('utm_campaign'), p: m && m[1] });
+    track('vista', { ref: ref, u: q.get('utm_source'), c: q.get('utm_campaign'), p: m && m[1], l: navigator.language, w: window.screen && screen.width });
+    // Tiempo que la página estuvo visible (se envía al salir).
+    var visible = 0, desde = document.visibilityState === 'visible' ? Date.now() : 0, enviado = false;
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') { desde = Date.now(); return; }
+      if (desde) { visible += Date.now() - desde; desde = 0; }
+      if (!enviado && visible >= 1000) { enviado = true; track('tiempo', { s: Math.round(visible / 1000) }); }
+    });
+    // Clics hacia fuera de la web (Instagram, WhatsApp, correo…).
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (!a) return;
+      var href = a.getAttribute('href') || '', d = '';
+      if (/^mailto:/i.test(href)) d = 'Correo electrónico';
+      else if (/^tel:/i.test(href)) d = 'Teléfono';
+      else { try { var u = new URL(a.href); if (/^https?:$/.test(u.protocol) && u.host !== location.host && !/stripe\.com$|workers\.dev$/.test(u.hostname)) d = u.hostname.replace(/^www\./, ''); } catch (err) {} }
+      if (d) track('fuera', { d: d });
+    });
   })();
 
   // ---------- bolsa ----------
@@ -192,10 +209,19 @@
       if (state.cat !== 'Todos') u.searchParams.set('cat', state.cat); else u.searchParams.delete('cat');
       history.replaceState(null, '', u);
     };
-    input.addEventListener('input', function () { state.q = input.value; apply(); });
+    // Búsquedas en la tienda (se registran cuando la persona deja de escribir).
+    var ultimaBusqueda = '', temporizador = null;
+    var medirBusqueda = function () {
+      var q = state.q.trim();
+      if (q.length < 2 || q.toLowerCase() === ultimaBusqueda) return;
+      ultimaBusqueda = q.toLowerCase();
+      track('busqueda', { q: q, n: $$('[data-product]', grid).filter(function (c) { return !c.hidden; }).length });
+    };
+    input.addEventListener('input', function () { state.q = input.value; apply(); clearTimeout(temporizador); temporizador = setTimeout(medirBusqueda, 1500); });
     $$('[data-cat-filter]').forEach(function (b) { b.addEventListener('click', function () { state.cat = b.dataset.catFilter; apply(); }); });
     $('[data-shop-reset]').addEventListener('click', function () { state = { q: '', cat: 'Todos' }; input.value = ''; apply(); });
     apply();
+    if (state.q) medirBusqueda();
   }
 
   // ---------- producto: cantidad ----------

@@ -1652,7 +1652,7 @@ function crearGlobo() {
     for (let i = 0; i < T.length; i += 2) {
       const p = proyectar(T[i], T[i + 1], R, cx, cy);
       if (p.z <= 0) continue;
-      ctx.fillStyle = `rgba(15,47,98,${(0.18 + p.z * 0.62).toFixed(2)})`;
+      ctx.fillStyle = `rgba(22,40,59,${(0.18 + p.z * 0.62).toFixed(2)})`;
       ctx.beginPath(); ctx.arc(p.x, p.y, tam, 0, Math.PI * 2); ctx.fill();
     }
     const pulso = (Math.sin((t || 0) / 380) + 1) / 2;
@@ -1664,7 +1664,7 @@ function crearGlobo() {
       const r = 5 + Math.min(6, Math.sqrt(m.visitantes + m.pagando) * 2);
       ctx.beginPath(); ctx.arc(p.x, p.y, r + 4 + pulso * 7, 0, Math.PI * 2); ctx.fillStyle = `rgba(${color},${(0.35 - pulso * 0.3).toFixed(2)})`; ctx.fill();
       ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fillStyle = `rgb(${color})`; ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = '#0f2f62'; ctx.stroke();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#16283b'; ctx.stroke();
       est.visibles.push({ x: p.x, y: p.y, r: r + 4, m, z: p.z });
     }
     // Nombre de la ciudad junto a cada punto. Si dos etiquetas se tapan, se juntan («Bonn +1»);
@@ -1695,7 +1695,7 @@ function crearGlobo() {
       if (!caja) continue;
       puestas.push(caja);
       ctx.globalAlpha = Math.min(1, (v.z - 0.25) * 4);
-      ctx.fillStyle = 'rgba(15,47,98,0.92)';
+      ctx.fillStyle = 'rgba(22,40,59,0.92)';
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(caja.x, caja.y, caja.w, caja.h, 12); else ctx.rect(caja.x, caja.y, caja.w, caja.h);
       ctx.fill();

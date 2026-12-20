@@ -81,7 +81,7 @@ function head({ title, description, path, image = C.inicio.portada.imagen }) {
 <meta property="og:url" content="${SITE_URL}${path}">
 <meta property="og:image" content="${/^https?:/.test(image) ? image : SITE_URL + image}">
 <meta property="og:locale" content="es_ES">
-<meta name="theme-color" content="#0f2f62">
+<meta name="theme-color" content="#16283b">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/poppins-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -98,7 +98,7 @@ function head({ title, description, path, image = C.inicio.portada.imagen }) {
 function header(current) {
   const link = (href, label, key) =>
     `<a href="${href}"${current === key ? ' aria-current="page" style="font-weight: 750"' : ''}>${label}</a>`;
-  return `<div style="background: #ffcd05; color: #10294e; text-align: center; padding: 6px 16px; font-size: 12px; letter-spacing: 1px; font-weight: 800">${esc(config.anuncio)}</div>
+  return `<div style="background: #ffcd05; color: #142538; text-align: center; padding: 6px 16px; font-size: 12px; letter-spacing: 1px; font-weight: 800">${esc(config.anuncio)}</div>
 
 <header class="pk-header" style="background: #fcfbf6; border-bottom: 1px solid #d5dbe0; padding: 13px clamp(20px, 3vw, 40px)">
 <div style="max-width: 1220px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap">
@@ -116,14 +116,14 @@ ${link('/tienda/', 'Tienda', 'tienda')}
 <button type="button" class="pk-pill" data-search-toggle aria-expanded="false" aria-controls="pk-searchbar" aria-label="Buscar" style="width: 46px; padding: 0">
 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
 </button>
-<button type="button" class="pk-pill" data-bag-open aria-label="Bolsa de compra: 0 artículos" style="position: relative; width: 46px; padding: 0"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="20" r="1.5"></circle><circle cx="17.5" cy="20" r="1.5"></circle><path d="M2.5 3.5h2.6l2.3 11a1.5 1.5 0 0 0 1.5 1.2h8.3a1.5 1.5 0 0 0 1.5-1.1L20.5 7.5H6.2"></path></svg><span data-bag-count aria-hidden="true" style="position: absolute; top: -6px; right: -8px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #ffcd05; color: #0f2f62; font-size: 12px; line-height: 22px; font-weight: 800; text-align: center">0</span></button>
+<button type="button" class="pk-pill" data-bag-open aria-label="Bolsa de compra: 0 artículos" style="position: relative; width: 46px; padding: 0"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="20" r="1.5"></circle><circle cx="17.5" cy="20" r="1.5"></circle><path d="M2.5 3.5h2.6l2.3 11a1.5 1.5 0 0 0 1.5 1.2h8.3a1.5 1.5 0 0 0 1.5-1.1L20.5 7.5H6.2"></path></svg><span data-bag-count aria-hidden="true" style="position: absolute; top: -6px; right: -8px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #ffcd05; color: #16283b; font-size: 12px; line-height: 22px; font-weight: 800; text-align: center">0</span></button>
 </div>
 </div>
 <form id="pk-searchbar" action="/tienda/" method="get" role="search" hidden style="max-width: 1220px; margin: 13px auto 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px">
 <label for="pk-search" style="font-weight: 750; font-size: 14px">Buscar en dica kultur</label>
-<input id="pk-search" name="q" type="search" placeholder="Recursos, artículos, videos…" style="flex: 1 1 280px; padding: 13px; border: 1px solid #b8c5d6; border-radius: 12px; background: #ffffff; font: inherit; color: #10294e">
+<input id="pk-search" name="q" type="search" placeholder="Recursos, artículos, videos…" style="flex: 1 1 280px; padding: 13px; border: 1px solid #b8c5d6; border-radius: 12px; background: #ffffff; font: inherit; color: #142538">
 <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; color: #5d7087"><span>Populares:</span>${(config.busquedasPopulares || [])
-    .map((t) => `<a href="/tienda/?q=${encodeURIComponent(t.toLowerCase())}" class="pk-u" style="color: #10294e">${esc(t)}</a>`)
+    .map((t) => `<a href="/tienda/?q=${encodeURIComponent(t.toLowerCase())}" class="pk-u" style="color: #142538">${esc(t)}</a>`)
     .join('')}</div>
 </form>
 </header>
@@ -136,7 +136,7 @@ function footer() {
       .map(([h, t]) => `<a href="${h}">${esc(t)}</a>`)
       .join('')}</nav>`;
   const contact = config.email ? `mailto:${config.email}` : '/ayuda/#escribenos';
-  return `<footer id="footer" class="pk-foot" style="padding: 50px clamp(20px, 3vw, 40px) 30px; background: #09234a; color: #ffffff">
+  return `<footer id="footer" class="pk-foot" style="padding: 50px clamp(20px, 3vw, 40px) 30px; background: var(--fondo-8); color: #ffffff">
 <div style="max-width: 1220px; margin: 0 auto; display: flex; flex-direction: column; gap: 30px">
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 30px">
 <div>
@@ -165,7 +165,7 @@ function bagDrawer() {
 <button type="button" class="pk-pill pk-small" data-bag-close aria-label="Cerrar bolsa">✕</button>
 </div>
 <div data-bag-items></div>
-<p data-bag-empty style="margin: 0; color: #5d7087">Tu bolsa está vacía. <a href="/tienda/" class="pk-u" style="color: #10294e">Explora la tienda</a>.</p>
+<p data-bag-empty style="margin: 0; color: #5d7087">Tu bolsa está vacía. <a href="/tienda/" class="pk-u" style="color: #142538">Explora la tienda</a>.</p>
 <div data-bag-summary style="display: flex; justify-content: space-between; align-items: center; font-size: 20px; font-weight: 850; border-top: 1px solid #dbe1e6; padding-top: 14px"><span>Total</span><span data-bag-total>0 €</span></div>
 <button type="button" class="pk-btn" data-checkout style="min-height: 54px">Finalizar compra</button>
 <p data-checkout-note style="margin: 0; font-size: 13px; color: #405a78"></p>
@@ -229,7 +229,7 @@ ${rel ? `<div style="margin-top: 10px; background: #e8eff5; border-radius: 12px;
     head({ title: '', description: I.seo.descripcion, path: '/' }) +
     header('inicio') +
     `<main id="contenido">
-<section style="background: linear-gradient(110deg, #0f2f62, #0b203f); color: #fcfbf6; overflow: hidden">
+<section style="background: var(--fondo-1); color: #fcfbf6; overflow: hidden">
 <div style="max-width: 1220px; margin: 0 auto; min-height: 590px; padding: 75px clamp(20px, 3vw, 25px); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 45px; align-items: center">
 <div>
 ${eyebrow(P.etiqueta, '#86adce')}
@@ -240,9 +240,9 @@ ${eyebrow(P.etiqueta, '#86adce')}
 <a href="/tienda/" class="pk-pill pk-light">${esc(P.boton2)}</a>
 </div>
 </div>
-<div style="position: relative; min-height: 470px; border-radius: 200px 200px 22px 22px; background: #1a4777; overflow: hidden">
+<div style="position: relative; min-height: 470px; border-radius: 200px 200px 22px 22px; background: var(--fondo-3); overflow: hidden">
 <img src="${esc(P.imagen)}" alt="${esc(P.imagenAlt)}" fetchpriority="high" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 25%">
-<div aria-hidden="true" style="position: absolute; right: 18px; top: 22px; background: #ffcd05; color: #0f2f62; border-radius: 50%; width: 81px; height: 81px; display: grid; place-items: center; transform: rotate(12deg); font-size: 45px">✳</div>
+<div aria-hidden="true" style="position: absolute; right: 18px; top: 22px; background: #ffcd05; color: #16283b; border-radius: 50%; width: 81px; height: 81px; display: grid; place-items: center; transform: rotate(12deg); font-size: 45px">✳</div>
 </div>
 </div>
 </section>
@@ -270,7 +270,7 @@ ${grid(
 ${
   r0
     ? `<section id="finder" class="pk-finder" aria-labelledby="pk-finder" style="padding: 0 clamp(20px, 3vw, 40px) 75px">
-<div style="max-width: 1220px; margin: 0 auto; background: #153b72; border-radius: 26px; padding: clamp(28px, 4vw, 48px); color: #ffffff; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 32px 48px; align-items: center">
+<div style="max-width: 1220px; margin: 0 auto; background: var(--fondo-6); border-radius: 26px; padding: clamp(28px, 4vw, 48px); color: #ffffff; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 32px 48px; align-items: center">
 <div>
 ${eyebrow(I.recomendador.etiqueta, '#86adce')}
 <h2 id="pk-finder" style="font: 700 clamp(34px, 3.6vw, 52px)/1.1 ${F_DISPLAY}; letter-spacing: -1px; margin: 10px 0 14px">${fmt(I.recomendador.titulo)}</h2>
@@ -280,7 +280,7 @@ ${recs.map((r, i) => `<button type="button" class="pk-pill pk-chip" data-goal="$
 </div>
 <p style="margin: 20px 0 0; font-size: 14px; color: #d9e3f0">${esc(I.recomendador.textoGratis)} <a href="#gratis" class="pk-u" style="color: #ffffff">${esc(I.recomendador.enlaceGratis)}</a></p>
 </div>
-<div aria-live="polite" style="background: #fcfbf6; color: #0f2f62; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+<div aria-live="polite" style="background: #fcfbf6; color: #16283b; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
 ${kicker('Tu recomendación')}
 <div data-rec="name" style="font: 600 36px/1.1 ${F_DISPLAY}; letter-spacing: -0.5px">${esc(r0.name)}</div>
 <p data-rec="desc" style="margin: 0; font-size: 17px">${esc(r0.desc)}</p>
@@ -337,7 +337,7 @@ ${grid(
 </div>
 </section>
 
-<div aria-hidden="true" style="background: #0f2f62; overflow: hidden; padding: 18px 0">
+<div aria-hidden="true" style="background: var(--fondo-7); overflow: hidden; padding: 18px 0">
 <div class="pk-marquee" style="display: flex; width: max-content; white-space: nowrap; font: italic 700 34px/1.2 ${F_DISPLAY}; color: #ffcd05">
 <span style="padding-right: 40px">${esc(marquee)}</span>
 <span style="padding-right: 40px">${esc(marquee)}</span>
@@ -375,14 +375,14 @@ ${grid(300, 22, I.aprende.articulos.map(article).join('\n'))}
 </div>
 </section>
 
-<section id="historia" aria-labelledby="pk-story" style="background: #0f2f62; color: #fcfbf6">
+<section id="historia" aria-labelledby="pk-story" style="background: var(--fondo-2); color: #fcfbf6">
 <div style="max-width: 1220px; margin: 0 auto; padding: 75px clamp(20px, 3vw, 40px); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 40px; align-items: center">
 <img src="${esc(I.historia.imagen)}" alt="${esc(I.historia.imagenAlt)}" loading="lazy" style="display: block; width: 100%; border-radius: 22px; aspect-ratio: 1 / 1; max-height: 490px; object-fit: cover">
 <div>
 ${eyebrow(I.historia.etiqueta, '#86adce')}
 <h2 id="pk-story" style="font: 700 clamp(36px, 4vw, 58px)/1.13 ${F_DISPLAY}; letter-spacing: -1px; margin: 10px 0 16px">${fmt(I.historia.titulo)}</h2>
 <p style="margin: 0 0 20px; color: #cad9e8; font-size: 17px">${fmt(I.historia.texto)}</p>
-<div style="background: #f4fac8; color: #0f2f62; padding: 22px 26px; border-radius: 18px; margin-bottom: 26px; font: italic 500 20px/1.45 Montserrat, 'Helvetica Neue', Arial, sans-serif">${fmt(I.historia.cita)}</div>
+<div style="background: #f4fac8; color: #16283b; padding: 22px 26px; border-radius: 18px; margin-bottom: 26px; font: italic 500 20px/1.45 Montserrat, 'Helvetica Neue', Arial, sans-serif">${fmt(I.historia.cita)}</div>
 <a href="${esc(I.historia.botonEnlace || '#historia')}" class="pk-btn"${ext(I.historia.botonEnlace)}>${esc(I.historia.boton)}</a>
 </div>
 </div>
@@ -397,7 +397,7 @@ ${eyebrow(I.comunidad.etiqueta)}
 ${I.comunidad.puntos
   .map(
     (t, i) =>
-      `<li style="display: flex; gap: 14px; align-items: center"><span style="width: 34px; height: 34px; border-radius: 50%; background: #0f2f62; color: #ffcd05; display: grid; place-items: center; font-weight: 850; flex: none">${i + 1}</span>${fmt(t)}</li>`
+      `<li style="display: flex; gap: 14px; align-items: center"><span style="width: 34px; height: 34px; border-radius: 50%; background: var(--fondo-3); color: #ffcd05; display: grid; place-items: center; font-weight: 850; flex: none">${i + 1}</span>${fmt(t)}</li>`
   )
   .join('\n')}
 </ul>
@@ -409,10 +409,10 @@ ${social}
 <form data-newsletter style="display: flex; flex-direction: column; gap: 14px"${config.newsletterAction ? ` action="${esc(config.newsletterAction)}" method="post"` : ''}>
 <div style="font: 600 30px/1.15 ${F_DISPLAY}">${esc(I.comunidad.newsletterTitulo)}</div>
 <label for="pk-email" style="font-weight: 750; font-size: 14px">Tu correo electrónico</label>
-<input id="pk-email" name="email" type="email" required autocomplete="email" placeholder="nombre@correo.com" style="padding: 13px; border: 1px solid #b8c5d6; border-radius: 12px; background: #ffffff; font: inherit; color: #10294e">
+<input id="pk-email" name="email" type="email" required autocomplete="email" placeholder="nombre@correo.com" style="padding: 13px; border: 1px solid #b8c5d6; border-radius: 12px; background: #ffffff; font: inherit; color: #142538">
 <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: #5d7087; cursor: pointer">
-<input type="checkbox" required style="width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: #0f2f62">
-<span>${fmt(I.comunidad.consentimiento).replace(/class="pk-u"/g, 'class="pk-u" style="color: #10294e"')}</span>
+<input type="checkbox" required style="width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: #16283b">
+<span>${fmt(I.comunidad.consentimiento).replace(/class="pk-u"/g, 'class="pk-u" style="color: #142538"')}</span>
 </label>
 <button type="submit" class="pk-btn" style="align-self: flex-start">${esc(I.comunidad.boton)}</button>
 <p data-newsletter-error role="alert" hidden style="margin: 0; color: #c0392b; font-size: 14px"></p>
@@ -430,7 +430,7 @@ ${social}
 
 function templatePreview(printable = false) {
   const T = C.plantilla;
-  return `<div ${printable ? 'class="pk-sheet"' : `role="img" aria-label="Vista previa de la plantilla ${esc(T.titulo)}"`} style="background: #ffffff; border-radius: 22px; padding: 30px; color: #0f2f62; ${printable ? '' : 'transform: rotate(-1.5deg); '}box-shadow: 0 18px 40px #0f2f6222; display: flex; flex-direction: column; gap: 14px">
+  return `<div ${printable ? 'class="pk-sheet"' : `role="img" aria-label="Vista previa de la plantilla ${esc(T.titulo)}"`} style="background: #ffffff; border-radius: 22px; padding: 30px; color: #16283b; ${printable ? '' : 'transform: rotate(-1.5deg); '}box-shadow: 0 18px 40px #16283b22; display: flex; flex-direction: column; gap: 14px">
 <div style="font-size: 26px; font-weight: 850; letter-spacing: -1px; line-height: 1">dica <i style="font: italic 700 28px Poppins, 'Helvetica Neue', Arial, sans-serif">kultur</i><b style="color: #d9aa00">✳</b></div>
 <div style="font: 600 26px/1.2 ${F_DISPLAY}">${esc(T.titulo)}</div>
 <div style="font-size: 14px; display: flex; gap: 8px; align-items: flex-end">Semana del <span style="flex: 1; border-bottom: 1px solid #86adce; height: 18px"></span></div>
@@ -478,7 +478,7 @@ function pageTienda() {
     head({ title: T.titulo, description: T.seo.descripcion, path: '/tienda/' }) +
     header('tienda') +
     `<main id="contenido" class="pk-shop">
-<section style="background: #0f2f62; color: #ffffff; padding: 75px clamp(20px, 3vw, 40px)">
+<section style="background: var(--fondo-4); color: #ffffff; padding: 75px clamp(20px, 3vw, 40px)">
 <div style="max-width: 1220px; margin: 0 auto">
 <nav aria-label="Ruta" style="font-size: 14px; color: #cad9e8; display: flex; gap: 8px"><a href="/" class="pk-u" style="font-weight: 500">Inicio</a><span aria-hidden="true">/</span><span aria-current="page">${esc(T.titulo)}</span></nav>
 <h1 style="font: 700 clamp(48px, 6vw, 80px)/1.05 ${F_DISPLAY}; letter-spacing: -2px; margin: 14px 0 12px">${esc(T.titulo)} <span style="color: #ffcd05">✳</span></h1>
@@ -491,7 +491,7 @@ function pageTienda() {
 <div style="display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; margin-bottom: 14px">
 <div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 6px">
 <label for="pk-q" style="font-weight: 750; font-size: 14px">${esc(T.buscarEtiqueta)}</label>
-<input id="pk-q" type="search" data-shop-query placeholder="${esc(T.buscarEjemplo)}" style="padding: 13px; border: 1px solid #b8c5d6; border-radius: 12px; background: #ffffff; font: inherit; color: #10294e">
+<input id="pk-q" type="search" data-shop-query placeholder="${esc(T.buscarEjemplo)}" style="padding: 13px; border: 1px solid #b8c5d6; border-radius: 12px; background: #ffffff; font: inherit; color: #142538">
 </div>
 <div role="group" aria-label="Filtrar por tema" style="display: flex; flex-wrap: wrap; gap: 8px">
 ${cats.map((c, i) => `<button type="button" class="pk-pill pk-chip" data-cat-filter="${esc(c)}" aria-pressed="${i === 0}">${esc(c)}</button>`).join('\n')}
@@ -532,7 +532,7 @@ ${cartBtn(pk.id, pk.nombre).replace('class="pk-btn', 'style="align-self: flex-st
     )
     .join('\n')
 )}
-<p style="margin: 26px 0 0; font-size: 15px; color: #3e4f66">${fmt(T.notaFinal).replace(/class="pk-u"/g, 'class="pk-u" style="color: #10294e"')}</p>
+<p style="margin: 26px 0 0; font-size: 15px; color: #3e4f66">${fmt(T.notaFinal).replace(/class="pk-u"/g, 'class="pk-u" style="color: #142538"')}</p>
 </div>
 </section>`
     : ''
@@ -573,7 +573,7 @@ function pageProducto(p) {
 <div style="display: flex; flex-direction: column; gap: 13px">
 <div style="position: relative">
 <img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" data-main-img style="display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 22px">
-<div aria-hidden="true" style="position: absolute; right: -10px; top: -14px; background: #ffcd05; color: #0f2f62; border-radius: 50%; width: 72px; height: 72px; display: grid; place-items: center; transform: rotate(12deg); font-size: 38px">✳</div>
+<div aria-hidden="true" style="position: absolute; right: -10px; top: -14px; background: #ffcd05; color: #16283b; border-radius: 50%; width: 72px; height: 72px; display: grid; place-items: center; transform: rotate(12deg); font-size: 38px">✳</div>
 </div>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px">
 ${
@@ -599,7 +599,7 @@ ${kicker(`${p.categoria} · Digital`)}
 </div>
 <button type="button" class="pk-btn pk-cart-add pk-cart-big" style="flex: 1 1 200px; min-height: 54px" data-add="${p.slug}" data-add-qty data-added-msg aria-label="Añadir ${esc(p.nombre)} a mi bolsa" title="Añadir a mi bolsa">${CART_PLUS}</button>
 </div>
-<p role="status" data-added hidden style="margin: 0; background: #ffcd05; color: #0f2f62; padding: 10px 16px; border-radius: 14px; font-weight: 750">Añadido a tu bolsa ✓ <a href="/tienda/" class="pk-u">Seguir explorando</a></p>
+<p role="status" data-added hidden style="margin: 0; background: #ffcd05; color: #16283b; padding: 10px 16px; border-radius: 14px; font-weight: 750">Añadido a tu bolsa ✓ <a href="/tienda/" class="pk-u">Seguir explorando</a></p>
 <dl style="margin: 6px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; background: #fcfbf6; border-radius: 16px; padding: 16px 18px; font-size: 15px">
 <dt style="color: #5d7087">Formato</dt><dd style="margin: 0">${esc(p.formato || '[PDF / plantilla digital]')}</dd>
 <dt style="color: #5d7087">Entrega</dt><dd style="margin: 0">${esc(p.entrega || '[Cómo y cuándo se recibe]')}</dd>
@@ -611,16 +611,16 @@ ${config.tiendaDemo ? '<p style="margin: 0; font-size: 13px; color: #405a78">Dem
 </div>
 </section>
 
-<section aria-label="Detalles del recurso" style="background: #0f2f62; color: #fcfbf6; padding: 75px clamp(20px, 3vw, 40px)">
+<section aria-label="Detalles del recurso" style="background: var(--fondo-5); color: #fcfbf6; padding: 75px clamp(20px, 3vw, 40px)">
 <div style="max-width: 1220px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 40px">
 <div>
 ${eyebrow(PR.incluyeEtiqueta, '#86adce')}
 <h2 style="font: 700 clamp(32px, 3.4vw, 46px)/1.15 ${F_DISPLAY}; letter-spacing: -1px; margin: 10px 0 20px">${fmt(p.incluyeTitulo)}</h2>
 <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px">
-${lista.map((t, i) => `<li style="display: flex; gap: 16px; align-items: center"><span style="width: 44px; height: 44px; border-radius: 50%; background: #ffcd05; color: #0f2f62; display: grid; place-items: center; font-weight: 850; flex: none">${i + 1}</span>${fmt(t)}</li>`).join('\n')}
+${lista.map((t, i) => `<li style="display: flex; gap: 16px; align-items: center"><span style="width: 44px; height: 44px; border-radius: 50%; background: #ffcd05; color: #16283b; display: grid; place-items: center; font-weight: 850; flex: none">${i + 1}</span>${fmt(t)}</li>`).join('\n')}
 </ul>
 </div>
-<div style="background: #f4fac8; color: #0f2f62; border-radius: 22px; padding: 30px; align-self: center">
+<div style="background: #f4fac8; color: #16283b; border-radius: 22px; padding: 30px; align-self: center">
 ${eyebrow(PR.paraQuienEtiqueta, '#4f5d14')}
 <p style="margin: 10px 0 18px; font: italic 500 22px/1.45 Montserrat, 'Helvetica Neue', Arial, sans-serif">${fmt(p.paraQuien)}</p>
 <a href="/plantilla/" class="pk-pill">${esc(PR.botonGratis)}</a>
@@ -661,7 +661,7 @@ function simplePage({ path, title, eyebrowText, body, description }) {
     head({ title, description, path }) +
     header('') +
     `<main id="contenido">
-<section style="background: #0f2f62; color: #ffffff; padding: 60px clamp(20px, 3vw, 40px)">
+<section style="background: var(--fondo-6); color: #ffffff; padding: 60px clamp(20px, 3vw, 40px)">
 <div style="max-width: 820px; margin: 0 auto">
 ${eyebrow(eyebrowText, '#86adce')}
 <h1 style="font: 700 clamp(40px, 5vw, 64px)/1.05 ${F_DISPLAY}; letter-spacing: -2px; margin: 12px 0 0">${esc(title)}</h1>
@@ -698,7 +698,7 @@ function pageGracias() {
     head({ title: 'Gracias por tu compra', description: 'Descarga tus recursos de dica kultur.', path: '/gracias/' }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"') +
     header('') +
     `<main id="contenido">
-<section style="background: #0f2f62; color: #ffffff; padding: 60px clamp(20px, 3vw, 40px)">
+<section style="background: var(--fondo-7); color: #ffffff; padding: 60px clamp(20px, 3vw, 40px)">
 <div style="max-width: 820px; margin: 0 auto">
 ${eyebrow('Tu pedido', '#86adce')}
 <h1 style="font: 700 clamp(40px, 5vw, 64px)/1.05 ${F_DISPLAY}; letter-spacing: -2px; margin: 12px 0 0">¡Gracias! <span style="color: #ffcd05">✳</span></h1>

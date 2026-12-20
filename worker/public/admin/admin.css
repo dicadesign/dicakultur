@@ -242,7 +242,7 @@ input[type=search] { width: 100%; min-height: 42px; padding: 9px 12px; border: 1
   .globo { height: 65vh; min-height: 380px; order: -1; }
 }
 @media (prefers-reduced-motion: reduce) { .live-estado i { animation: none; } }
-.mapa-lienzo { position: absolute; inset: 0; }
+.globo .mapa-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; }
 .globo .maplibregl-map { font: inherit; }
 .marcador { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .marcador-punto { width: 16px; height: 16px; border-radius: 50%; background: var(--amarillo); border: 2.5px solid var(--navy); box-shadow: 0 0 0 0 rgba(255,205,5,.6); animation: onda 1.8s ease-out infinite; flex: none; }

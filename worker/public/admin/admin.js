@@ -1835,6 +1835,7 @@ function crearMapa() {
           cooperativeGestures: false,
         });
         mapa.addControl(new (ml().NavigationControl)({ showCompass: false }), 'bottom-right');
+        new ResizeObserver(() => mapa && mapa.resize()).observe(lienzo);
         mapa.addControl(new (ml().FullscreenControl)(), 'top-right');
         let cargado = false;
         mapa.on('style.load', () => {

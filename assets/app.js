@@ -43,7 +43,7 @@
       var href = a.getAttribute('href') || '', d = '';
       if (/^mailto:/i.test(href)) d = 'Correo electrónico';
       else if (/^tel:/i.test(href)) d = 'Teléfono';
-      else { try { var u = new URL(a.href); if (/^https?:$/.test(u.protocol) && u.host !== location.host && !/stripe\.com$|workers\.dev$/.test(u.hostname)) d = u.hostname.replace(/^www\./, ''); } catch (err) {} }
+      else { try { var u = new URL(a.href); if (/^https?:$/.test(u.protocol) && u.host !== location.host && !/stripe\.com$|workers\.dev$/.test(u.hostname) && !/youtube\.com\/(watch|shorts\/)|youtu\.be\//.test(u.href)) d = u.hostname.replace(/^www\./, ''); } catch (err) {} }
       if (d) track('fuera', { d: d });
     });
   })();
@@ -285,6 +285,66 @@
 
   fetch('/assets/catalog.json').then(function (r) { return r.json(); }).then(function (c) { catalog = c; render(); }).catch(render);
   render();
+
+  // ---------- ventana de vídeo: los enlaces de YouTube se abren dentro de la página ----------
+  (function () {
+    function idDe(href) {
+      try {
+        var u = new URL(href, location.href);
+        if (!/(^|\.)youtube\.com$|^youtu\.be$/.test(u.hostname)) return null;
+        var m = u.hostname === 'youtu.be' ? u.pathname.match(/^\/([\w-]{11})/) : (u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{11})/) || [null, u.searchParams.get('v')]);
+        var id = m && m[1];
+        return id && /^[\w-]{11}$/.test(id) ? { id: id, vertical: /\/shorts\//.test(u.pathname) } : null;
+      } catch (e) { return null; }
+    }
+    var capa, ultimoFoco;
+    function cerrar() {
+      if (!capa || capa.hidden) return;
+      capa.hidden = true;
+      capa.querySelector('.pk-video-marco').replaceChildren();
+      document.body.style.overflow = '';
+      if (ultimoFoco) ultimoFoco.focus();
+    }
+    function abrir(v, titulo, href) {
+      if (!capa) {
+        capa = document.createElement('div');
+        capa.className = 'pk-video';
+        capa.hidden = true;
+        capa.setAttribute('role', 'dialog');
+        capa.setAttribute('aria-modal', 'true');
+        capa.innerHTML = '<div class="pk-video-caja"><button type="button" class="pk-video-cerrar" aria-label="Cerrar video">✕</button><div class="pk-video-marco"></div><div class="pk-video-pie"><span data-video-titulo></span><a target="_blank" rel="noopener" data-video-yt>Ver en YouTube ↗</a></div></div>';
+        document.body.appendChild(capa);
+        capa.addEventListener('click', function (e) { if (e.target === capa) cerrar(); });
+        capa.querySelector('.pk-video-cerrar').addEventListener('click', cerrar);
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrar(); });
+      }
+      ultimoFoco = document.activeElement;
+      capa.querySelector('.pk-video-caja').classList.toggle('vertical', v.vertical);
+      var f = document.createElement('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&modestbranding=1&playsinline=1';
+      f.title = titulo || 'Video de YouTube';
+      f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      f.allowFullscreen = true;
+      f.referrerPolicy = 'strict-origin-when-cross-origin';
+      capa.querySelector('.pk-video-marco').replaceChildren(f);
+      capa.querySelector('[data-video-titulo]').textContent = titulo || '';
+      capa.querySelector('[data-video-yt]').href = href;
+      capa.hidden = false;
+      document.body.style.overflow = 'hidden';
+      capa.querySelector('.pk-video-cerrar').focus();
+    }
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (!a) return;
+      var v = idDe(a.href);
+      if (!v) return;
+      e.preventDefault();
+      var caja = a.closest('article');
+      var h = caja && caja.querySelector('h3');
+      abrir(v, (h && h.textContent.trim()) || a.textContent.trim(), a.href);
+    });
+  })();
 
   // ---------- portada: último vídeo de YouTube (siempre el más reciente del canal) ----------
   (function () {

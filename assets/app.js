@@ -106,7 +106,7 @@
     co.disabled = !CONFIG.checkoutApi || unknown;
     $('[data-checkout-note]').textContent = !CONFIG.checkoutApi
       ? 'Tienda en modo demostración: los pagos todavía no están activos.'
-      : unknown ? 'Algún artículo de tu bolsa todavía no tiene precio.' : 'Pago seguro con Stripe: PayPal, Visa, Mastercard y más.';
+      : unknown ? 'Algún artículo de tu bolsa todavía no tiene precio.' : '🔒 Pago seguro con Stripe. Aceptamos:';
   }
 
   function checkout(btn) {

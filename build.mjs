@@ -66,6 +66,21 @@ const cartBtn = (id, label, extra = '') =>
 const F_DISPLAY = "Poppins, 'Helvetica Neue', Arial, sans-serif";
 const eyebrow = (text, color = '#356a9d') =>
   `<span style="font-size: 12px; letter-spacing: 3px; text-transform: uppercase; font-weight: 750; color: ${color}">${esc(text)}</span>`;
+// Iconos de formas de pago para la bolsa (insignias sencillas en SVG).
+const insignia = (contenido) => `<svg width="58" height="38" viewBox="0 0 58 38" aria-hidden="true" style="display: block; border-radius: 6px; box-shadow: 0 0 0 1px #d6dde5; background: #fff">${contenido}</svg>`;
+const PAGO_ICONOS = [
+  // PayPal
+  insignia('<text x="29" y="24" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" font-style="italic"><tspan fill="#003087">Pay</tspan><tspan fill="#009cde">Pal</tspan></text>'),
+  // Visa
+  insignia('<text x="29" y="25" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="900" font-style="italic" fill="#1a1f71" letter-spacing=".5">VISA</text>'),
+  // Mastercard
+  insignia('<circle cx="23" cy="19" r="10" fill="#eb001b"/><circle cx="35" cy="19" r="10" fill="#f79e1b"/><path d="M29 11a10 10 0 0 1 0 16a10 10 0 0 1 0-16z" fill="#ff5f00"/>'),
+  // Apple Pay
+  insignia('<path d="M17.6 14.6c-.6.7-1.5 1.2-2.4 1.1-.1-.9.3-1.9.9-2.5.6-.7 1.6-1.2 2.4-1.2.1 1-.3 1.9-.9 2.6zm.9 1.3c-1.3-.1-2.5.8-3.1.8-.7 0-1.6-.7-2.7-.7-1.4 0-2.7.8-3.4 2.1-1.5 2.5-.4 6.2 1 8.3.7 1 1.5 2.1 2.6 2 1-.1 1.4-.7 2.7-.7 1.2 0 1.6.7 2.7.6 1.1 0 1.8-1 2.5-2 .8-1.1 1.1-2.2 1.1-2.3 0 0-2.2-.8-2.2-3.3 0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6z" fill="#000"/><text x="38" y="25" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="600" fill="#000">Pay</text>'),
+  // Google Pay
+  insignia('<text x="20" y="25" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700"><tspan fill="#4285f4">G</tspan></text><text x="37" y="25" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="600" fill="#5f6368">Pay</text>'),
+].join('');
+
 const kicker = (text) =>
   `<span style="font-size: 12px; font-weight: 800; letter-spacing: 1.3px; text-transform: uppercase; color: #356a9d">${esc(text)}</span>`;
 const COLORES = { azul: ['#e8eff5', '#cad7e4'], lima: ['#f4fac8', '#dfe8a8'], amarillo: ['#fff0aa', '#f0d96a'], celeste: ['#daeafb', '#b9d3ef'] };
@@ -177,6 +192,7 @@ function bagDrawer() {
 <div data-bag-summary style="display: flex; justify-content: space-between; align-items: center; font-size: 20px; font-weight: 850; border-top: 1px solid #dbe1e6; padding-top: 14px"><span>Total</span><span data-bag-total>0 €</span></div>
 <button type="button" class="pk-btn" data-checkout style="min-height: 54px">Finalizar compra</button>
 <p data-checkout-note style="margin: 0; font-size: 13px; color: #405a78"></p>
+<div data-pay-icons aria-label="Formas de pago: PayPal, Visa, Mastercard, Apple Pay y Google Pay" role="img" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">${PAGO_ICONOS}</div>
 </div>
 </div>
 `;

@@ -22,4 +22,4 @@ binding = "MEDIA"
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/media/*", "/checkout", "/pedido", "/admin"]
+run_worker_first = ["/api/*", "/media/*", "/checkout", "/pedido", "/admin", "/youtube"]

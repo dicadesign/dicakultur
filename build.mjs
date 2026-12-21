@@ -17,6 +17,14 @@ const readDir = (dir, idKey) =>
     .sort((a, b) => (a.orden ?? 999) - (b.orden ?? 999) || a.nombre.localeCompare(b.nombre));
 
 const config = readJson('data/config.json');
+// Último vídeo de YouTube para la portada (la web lo actualiza sola al abrirse; esto es solo el contenido inicial).
+let ultimoYouTube = null;
+if (config.contenidoApi && !process.env.SIN_RED) {
+  try {
+    const r = await fetch(config.contenidoApi.replace(/\/+$/, '') + '/youtube', { signal: AbortSignal.timeout(8000) });
+    if (r.ok) ultimoYouTube = (await r.json()).video || null;
+  } catch {}
+}
 const C = Object.fromEntries(readdirSync('data/contenido').filter((f) => f.endsWith('.json')).map((f) => [f.replace(/\.json$/, ''), readJson(join('data/contenido', f))]));
 const todosProductos = readDir('data/productos', 'slug');
 const todosPaquetes = readDir('data/paquetes', 'id');
@@ -221,6 +229,24 @@ ${rel ? `<div style="margin-top: 10px; background: #e8eff5; border-radius: 12px;
 </div>
 </article>`;
   };
+  // Casilla 1 de «Aprende»: siempre el último vídeo del canal (assets/app.js la actualiza al abrir la página).
+  const videoYouTube = () => {
+    const canal = config.redes.YouTube || 'https://www.youtube.com/@dica.kultur';
+    const v = ultimoYouTube;
+    const enlace = v ? v.enlace : canal;
+    const imagen = v ? v.imagen : '/assets/img/mentalidad-alemana.webp';
+    const titulo = v ? v.titulo : 'Nuestro último video en YouTube';
+    return `<article class="pk-tile" data-yt-ultimo>
+<a href="${esc(enlace)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true" data-yt-enlace style="display: block; position: relative">
+<img src="${esc(imagen)}" alt="" data-yt-imagen loading="lazy" style="display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover">
+<span style="position: absolute; inset: 0; display: grid; place-items: center"><span style="width: 64px; height: 64px; border-radius: 50%; background: rgba(10, 20, 29, .72); display: grid; place-items: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="#ffcd05" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></span>
+</a>
+<div style="padding: 21px; display: flex; flex-direction: column; gap: 6px">
+${kicker('Último video')}
+<h3 style="margin: 0; font: 600 26px/1.2 ${F_DISPLAY}"><a href="${esc(enlace)}" target="_blank" rel="noopener" class="pk-name" data-yt-enlace data-yt-titulo>${esc(titulo)}</a></h3>
+</div>
+</article>`;
+  };
   const social = Object.entries(config.redes)
     .map(([name, url]) => `<a href="${esc(url || '#comunidad')}" class="pk-pill pk-small"${url ? ' target="_blank" rel="noopener"' : ''}>${name}</a>`)
     .join('\n');
@@ -371,7 +397,7 @@ ${(() => {
   return `<a href="${esc(u || '#aprende')}" class="pk-pill"${ext(u)}>${esc(I.aprende.botonTexto)}</a>`;
 })()}
 </div>
-${grid(300, 22, I.aprende.articulos.map(article).join('\n'))}
+${grid(300, 22, [videoYouTube(), ...I.aprende.articulos.slice(0, 2).map(article)].join('\n'))}
 </div>
 </section>
 

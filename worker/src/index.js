@@ -5,6 +5,7 @@
 //   GET  /pedido?session_id    -> { pagado, email, productos: [{ nombre, descargas: [{ nombre, url }] }] }
 // Panel admin (en /admin):
 //   /api/...                  inicio de sesión con 2FA, contenido, fotos y publicación
+//   GET /youtube               último vídeo del canal de YouTube (portada)
 //   GET /api/exportar          contenido publicado (lo usa la web al generarse)
 //   GET /media/<archivo>       fotos subidas desde el panel
 //   POST /e                   estadísticas anónimas de visitas (sin cookies; ver stats.js)
@@ -27,6 +28,7 @@ import { api } from './admin.js';
 import { stripe } from './stripe.js';
 import { guardarSesion, EXPANDIR } from './pedidos.js';
 import { registrarEvento } from './stats.js';
+import { ultimoVideo } from './youtube.js';
 
 function cors(env, extra = {}) {
   return {
@@ -178,6 +180,12 @@ export default {
         const texto = largo <= 2000 ? await request.text().catch(() => '') : '';
         if (env.DB && texto) ctx.waitUntil(preparar(env).then(() => registrarEvento(request, env, texto)).catch((e) => console.error('estadisticas', e)));
         return new Response(null, { status: 204, headers: cors(env, { 'Cache-Control': 'no-store' }) });
+      }
+
+      if (pathname === '/youtube' && request.method === 'GET') {
+        if (!env.DB) return json(env, { video: null });
+        await preparar(env);
+        return await ultimoVideo(request, env, ctx, { 'Access-Control-Allow-Origin': '*' });
       }
 
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(env) });

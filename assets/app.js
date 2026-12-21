@@ -285,6 +285,24 @@
 
   fetch('/assets/catalog.json').then(function (r) { return r.json(); }).then(function (c) { catalog = c; render(); }).catch(render);
   render();
+
+  // ---------- portada: último vídeo de YouTube (siempre el más reciente del canal) ----------
+  (function () {
+    var caja = $('[data-yt-ultimo]');
+    if (!caja || !CONFIG.checkoutApi || !window.fetch) return;
+    fetch(CONFIG.checkoutApi.replace(/\/$/, '') + '/youtube')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var v = d && d.video;
+        if (!v || !/^https:\/\/www\.youtube\.com\//.test(v.enlace) || !/^https:\/\/i\.ytimg\.com\//.test(v.imagen)) return;
+        $$('[data-yt-enlace]', caja).forEach(function (a) { a.href = v.enlace; });
+        var img = $('[data-yt-imagen]', caja);
+        if (img && img.getAttribute('src') !== v.imagen) img.src = v.imagen;
+        var t = $('[data-yt-titulo]', caja);
+        if (t) t.textContent = v.titulo;
+      })
+      .catch(function () {});
+  })();
 })();
 
 // ---------- galería de producto ----------

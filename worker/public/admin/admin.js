@@ -534,7 +534,8 @@ function pintarPanel(contenido) {
       enlaceMenu('#/paquetes', 'Paquetes')]),
     grupoMenu('analisis', 'Análisis', [
       enlaceMenu('#/live', 'Live-View'),
-      enlaceMenu('#/estadisticas', 'Estadísticas')]),
+      enlaceMenu('#/estadisticas', 'Estadísticas'),
+      enlaceMenu('#/publico', 'Tu público')]),
     grupoMenu('ventas', 'Ventas', [
       enlaceMenu('#/pedidos', 'Pedidos'),
       enlaceMenu('#/clientes', 'Clientes'),
@@ -1589,6 +1590,45 @@ function vistaEstadisticas() {
   ];
 }
 
+// ======================= tu público (encuesta) =======================
+
+function vistaPublico() {
+  const f = { dias: 365 };
+  const cont = h('div', {}, h('p', { class: 'cargando' }, 'Cargando…'));
+  const pct = (n, base) => (base ? `${String(Math.round((n / base) * 1000) / 10).replace('.', ',')} %` : '');
+  const pintar = (r) => {
+    const barras = (k) => {
+      const q = r.preguntas[k];
+      const base = q.respuestas.reduce((s, x) => s + x.n, 0);
+      return listaBarras(q.pregunta, q.respuestas, (x) => `${x.etiqueta} · ${pct(x.n, base)}`, (x) => x.n, 'Todavía no hay respuestas.');
+    };
+    cont.replaceChildren(
+      h('div', { class: 'kpis' },
+        kpi('Respuestas a la encuesta', numero(r.total), 'personas que contestaron en la web'),
+        kpi('Compradores que dijeron su etapa', numero(r.conEtapa), 'pregunta opcional al pagar (sin compras de prueba)')),
+      h('div', { class: 'cuadricula dos' }, barras('etapa'), barras('interes')),
+      h('div', { class: 'cuadricula dos' }, barras('edad'), barras('genero')),
+      h('h2', { class: 'titulo-seccion' }, 'Quién compra'),
+      h('div', { class: 'cuadricula dos' },
+        listaBarras('Etapa de los compradores', r.compradores, (x) => `${x.etiqueta} · ${dinero(x.ingresos)}`, (x) => x.n, 'Todavía no hay compras con esta respuesta.'),
+        listaBarras('Países de quienes contestaron', r.paises, (x) => pais(x.v) || 'Desconocido', (x) => x.n)),
+      h('p', { class: 'gris' }, 'La encuesta aparece una sola vez a cada visitante, a partir de su segunda página o tras 40 segundos en la web. Todas las preguntas son opcionales y anónimas: no se guarda ningún dato personal.'));
+  };
+  const cargar = () => {
+    cont.replaceChildren(h('p', { class: 'cargando' }, 'Cargando…'));
+    api('/publico?dias=' + f.dias).then(pintar).catch((e) => cont.replaceChildren(h('p', { class: 'error' }, e.message)));
+  };
+  cargar();
+  return [
+    h('div', { class: 'cabecera' },
+      h('div', {}, h('h1', {}, 'Tu público'), h('p', {}, 'Lo que tus visitantes y clientes cuentan de sí mismos, de forma voluntaria y anónima.')),
+      h('div', { class: 'fila-botones' },
+        h('select', { 'aria-label': 'Periodo', style: 'width: auto', onchange: (e) => { f.dias = Number(e.target.value); cargar(); } },
+          PERIODOS.map(([n, t]) => h('option', { value: n, selected: n === f.dias }, t))))),
+    cont,
+  ];
+}
+
 // ======================= live-view =======================
 
 function cargarTierra() {
@@ -2024,6 +2064,7 @@ function rutaActual() {
     case 'impuestos': return vistaImpuestos();
     case 'estadisticas': return vistaEstadisticas();
     case 'live': return vistaLive();
+    case 'publico': return vistaPublico();
     case 'clientes': return id ? vistaCliente(decodeURIComponent(id)) : vistaClientes();
     default:
       location.replace('#/productos');

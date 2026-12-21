@@ -1,0 +1,31 @@
+{
+  "etapa": {
+    "pregunta": "¿En qué etapa estás?",
+    "opciones": {
+      "pensando": "Pensando en emigrar a Alemania",
+      "reciente": "Llegué hace menos de 2 años",
+      "anios": "Llevo más de 2 años en Alemania",
+      "europa": "Vivo en otro país de Europa",
+      "latam": "Vivo en Latinoamérica",
+      "otro": "Otra situación"
+    }
+  },
+  "edad": {
+    "pregunta": "¿Cuántos años tienes?",
+    "opciones": { "18": "18–24", "25": "25–34", "35": "35–44", "45": "45–54", "55": "55 o más" }
+  },
+  "genero": {
+    "pregunta": "¿Con qué género te identificas?",
+    "opciones": { "mujer": "Mujer", "hombre": "Hombre", "otro": "Otro", "nodice": "Prefiero no decirlo" }
+  },
+  "interes": {
+    "pregunta": "¿Qué te interesa más?",
+    "opciones": {
+      "habitos": "Organización y hábitos",
+      "finanzas": "Finanzas personales",
+      "cultura": "Cultura y mentalidad alemana",
+      "trabajo": "Trabajo y carrera",
+      "idioma": "Idioma alemán"
+    }
+  }
+}

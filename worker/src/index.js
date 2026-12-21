@@ -5,6 +5,7 @@
 //   GET  /pedido?session_id    -> { pagado, email, productos: [{ nombre, descargas: [{ nombre, url }] }] }
 // Panel admin (en /admin):
 //   /api/...                  inicio de sesión con 2FA, contenido, fotos y publicación
+//   POST /encuesta             respuestas anónimas de la encuesta de la web
 //   GET /youtube               último vídeo del canal de YouTube (portada)
 //   GET /api/exportar          contenido publicado (lo usa la web al generarse)
 //   GET /media/<archivo>       fotos subidas desde el panel
@@ -29,6 +30,7 @@ import { stripe } from './stripe.js';
 import { guardarSesion, EXPANDIR } from './pedidos.js';
 import { registrarEvento } from './stats.js';
 import { ultimoVideo } from './youtube.js';
+import { guardarEncuesta, PREGUNTAS } from './encuesta.js';
 
 function cors(env, extra = {}) {
   return {
@@ -113,6 +115,16 @@ async function crearCheckout(request, env) {
     ids.push(a.id);
   });
   p.set('metadata[articulos]', ids.join(',').slice(0, 490));
+  // Pregunta opcional en la página de pago (para conocer al público; ver encuesta.js).
+  p.set('custom_fields[0][key]', 'etapa');
+  p.set('custom_fields[0][type]', 'dropdown');
+  p.set('custom_fields[0][optional]', 'true');
+  p.set('custom_fields[0][label][type]', 'custom');
+  p.set('custom_fields[0][label][custom]', PREGUNTAS.etapa.pregunta + ' (opcional)');
+  Object.entries(PREGUNTAS.etapa.opciones).forEach(([valor, texto], j) => {
+    p.set(`custom_fields[0][dropdown][options][${j}][value]`, valor);
+    p.set(`custom_fields[0][dropdown][options][${j}][label]`, texto);
+  });
 
   const sesion = await stripe(env, 'POST', 'checkout/sessions', p);
   return json(env, { url: sesion.url });
@@ -182,6 +194,12 @@ export default {
         return new Response(null, { status: 204, headers: cors(env, { 'Cache-Control': 'no-store' }) });
       }
 
+      if (pathname === '/encuesta' && request.method === 'POST') {
+        const largo = Number(request.headers.get('Content-Length') || 0);
+        const texto = largo <= 1000 ? await request.text().catch(() => '') : '';
+        if (env.DB && texto) ctx.waitUntil(preparar(env).then(() => guardarEncuesta(request, env, texto)).catch((e) => console.error('encuesta', e)));
+        return new Response(null, { status: 204, headers: cors(env, { 'Cache-Control': 'no-store' }) });
+      }
       if (pathname === '/youtube' && request.method === 'GET') {
         if (!env.DB) return json(env, { video: null });
         await preparar(env);

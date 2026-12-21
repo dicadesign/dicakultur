@@ -363,6 +363,73 @@
     });
   })();
 
+  // ---------- encuesta anónima «Ayúdanos a conocerte» (una sola vez por visitante) ----------
+  (function () {
+    var P = CONFIG.encuesta, KEY_E = 'dk-encuesta', KEY_V = 'dk-paginas';
+    if (!P || !CONFIG.checkoutApi || !window.fetch) return;
+    var forzar = /[?&]encuesta=1/.test(location.search);
+    var hecho = false;
+    try { hecho = !!localStorage.getItem(KEY_E); } catch (e) { return; }
+    if (!forzar && (hecho || noMedir() || /^\/(gracias|legal)\//.test(location.pathname))) return;
+    var vistas = 0;
+    try { vistas = (parseInt(sessionStorage.getItem(KEY_V), 10) || 0) + 1; sessionStorage.setItem(KEY_V, vistas); } catch (e) {}
+    var claves = Object.keys(P), paso = 0, respuestas = {}, caja, enviado = false;
+    function guardar(estado) { try { localStorage.setItem(KEY_E, estado); } catch (e) {} }
+    function enviar() {
+      if (enviado || !Object.keys(respuestas).length) return;
+      enviado = true;
+      try {
+        fetch(CONFIG.checkoutApi.replace(/\/$/, '') + '/encuesta', { method: 'POST', body: JSON.stringify(respuestas), keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(function () {});
+      } catch (e) {}
+    }
+    function cerrar() { guardar(Object.keys(respuestas).length ? 'respondida' : 'cerrada'); enviar(); if (caja) caja.remove(); }
+    function el(tag, cls, txt) { var x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }
+    function pintar() {
+      var cuerpo = caja.querySelector('.pk-enc-cuerpo');
+      cuerpo.replaceChildren();
+      if (paso >= claves.length) {
+        guardar('respondida'); enviar();
+        cuerpo.appendChild(el('p', 'pk-enc-gracias', '¡Gracias! ✳ Con tus respuestas preparamos contenido más útil para ti.'));
+        setTimeout(function () { if (caja) caja.remove(); }, 3500);
+        return;
+      }
+      var k = claves[paso], q = P[k];
+      cuerpo.appendChild(el('p', 'pk-enc-paso', (paso + 1) + ' de ' + claves.length));
+      cuerpo.appendChild(el('h3', 'pk-enc-pregunta', q.pregunta));
+      var ops = el('div', 'pk-enc-opciones');
+      Object.keys(q.opciones).forEach(function (v) {
+        var b = el('button', 'pk-enc-op', q.opciones[v]);
+        b.type = 'button';
+        b.addEventListener('click', function () { respuestas[k] = v; paso++; pintar(); });
+        ops.appendChild(b);
+      });
+      cuerpo.appendChild(ops);
+      var saltar = el('button', 'pk-enc-saltar', paso === claves.length - 1 ? 'Prefiero no responder' : 'Saltar esta pregunta');
+      saltar.type = 'button';
+      saltar.addEventListener('click', function () { paso++; pintar(); });
+      cuerpo.appendChild(saltar);
+    }
+    function mostrar() {
+      if (caja || document.querySelector('.pk-bag:not([hidden]), .pk-video:not([hidden])')) return;
+      caja = el('section', 'pk-enc');
+      caja.setAttribute('aria-label', 'Encuesta anónima');
+      var cab = el('div', 'pk-enc-cab');
+      cab.appendChild(el('strong', '', 'Ayúdanos a conocerte ✳'));
+      var x = el('button', 'pk-enc-cerrar', '✕');
+      x.type = 'button'; x.setAttribute('aria-label', 'Cerrar encuesta');
+      x.addEventListener('click', cerrar);
+      cab.appendChild(x);
+      caja.appendChild(cab);
+      caja.appendChild(el('p', 'pk-enc-intro', '4 preguntas rápidas y anónimas. Todas son opcionales.'));
+      caja.appendChild(el('div', 'pk-enc-cuerpo'));
+      document.body.appendChild(caja);
+      pintar();
+    }
+    if (forzar || vistas >= 2) setTimeout(mostrar, forzar ? 300 : 4000);
+    else setTimeout(mostrar, 40000);
+    window.addEventListener('pagehide', enviar);
+  })();
+
   // ---------- portada: último vídeo de YouTube (siempre el más reciente del canal) ----------
   (function () {
     var caja = $('[data-yt-ultimo]');

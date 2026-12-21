@@ -130,6 +130,14 @@ function dispositivoDe(ua) {
 const limpiar = (s, n) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f]/g, '').slice(0, n) : null) || null;
 
 // POST /e  (lo llama la web con navigator.sendBeacon; responde siempre 204)
+// Huella anónima del día (la misma que usan las estadísticas). No identifica a nadie y cambia cada día.
+export async function huellaDelDia(request, env) {
+  const ua = request.headers.get('User-Agent') || '';
+  const ip = request.headers.get('CF-Connecting-IP') || '';
+  const sal = await salDelDia(env, hoy());
+  return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${sal}|${ip}|${ua}`))).slice(0, 16);
+}
+
 export async function registrarEvento(request, env, cuerpo) {
   const ua = request.headers.get('User-Agent') || '';
   if (!env.DB || BOTS.test(ua) || !ua) return;

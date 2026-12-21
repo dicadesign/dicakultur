@@ -83,12 +83,12 @@ export async function guardarSesion(env, sesion, stripe = null) {
 
   stmts.push(
     env.DB.prepare(
-      `INSERT INTO pedidos (id, fecha, cliente_email, subtotal, descuento, impuestos, total, moneda, estado, forma_pago, cupon, codigo_promocional, pais, prueba, numero_factura, factura_stripe, factura_url, pago_id, creado)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pagado', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO pedidos (id, fecha, cliente_email, subtotal, descuento, impuestos, total, moneda, estado, forma_pago, cupon, codigo_promocional, pais, prueba, numero_factura, factura_stripe, factura_url, pago_id, creado, etapa)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pagado', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (id) DO UPDATE SET cliente_email = excluded.cliente_email, subtotal = excluded.subtotal, descuento = excluded.descuento, impuestos = excluded.impuestos, total = excluded.total, pais = COALESCE(excluded.pais, pedidos.pais),
        forma_pago = COALESCE(excluded.forma_pago, pedidos.forma_pago), cupon = COALESCE(excluded.cupon, pedidos.cupon), codigo_promocional = COALESCE(excluded.codigo_promocional, pedidos.codigo_promocional),
        numero_factura = COALESCE(pedidos.numero_factura, excluded.numero_factura), factura_stripe = COALESCE(excluded.factura_stripe, pedidos.factura_stripe),
-       factura_url = COALESCE(excluded.factura_url, pedidos.factura_url), pago_id = COALESCE(excluded.pago_id, pedidos.pago_id)`
+       factura_url = COALESCE(excluded.factura_url, pedidos.factura_url), pago_id = COALESCE(excluded.pago_id, pedidos.pago_id), etapa = COALESCE(excluded.etapa, pedidos.etapa)`
     ).bind(
       sesion.id,
       new Date((sesion.created || Date.now() / 1000) * 1000).toISOString(),
@@ -107,7 +107,8 @@ export async function guardarSesion(env, sesion, stripe = null) {
       factura?.number || null,
       factura?.hosted_invoice_url || null,
       typeof sesion.payment_intent === 'string' ? sesion.payment_intent : sesion.payment_intent?.id || null,
-      ahora
+      ahora,
+      (sesion.custom_fields || []).find((c) => c.key === 'etapa')?.dropdown?.value || null
     )
   );
 

@@ -17,6 +17,7 @@ const readDir = (dir, idKey) =>
     .sort((a, b) => (a.orden ?? 999) - (b.orden ?? 999) || a.nombre.localeCompare(b.nombre));
 
 const config = readJson('data/config.json');
+const ENCUESTA = readJson('worker/src/encuesta-preguntas.json'); // misma lista que guarda el panel
 // Último vídeo de YouTube para la portada (la web lo actualiza sola al abrirse; esto es solo el contenido inicial).
 let ultimoYouTube = null;
 if (config.contenidoApi && !process.env.SIN_RED) {
@@ -109,7 +110,7 @@ function head({ title, description, path, image = C.inicio.portada.imagen }) {
 <link rel="preload" href="/assets/fonts/poppins-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/styles.css">
-<script>window.DK_CONFIG=${JSON.stringify({ tiendaDemo: config.tiendaDemo, checkoutApi: config.checkoutApi, newsletterAction: config.newsletterAction })};</script>
+<script>window.DK_CONFIG=${JSON.stringify({ tiendaDemo: config.tiendaDemo, checkoutApi: config.checkoutApi, newsletterAction: config.newsletterAction, encuesta: ENCUESTA }).replace(/</g, '\\u003c')};</script>
 <script src="/assets/app.js" defer></script>
 </head>
 <body>

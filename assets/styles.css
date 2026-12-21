@@ -93,3 +93,18 @@ img{max-width:100%}
 .pk-video-cerrar{position:absolute;top:-14px;right:-14px;width:42px;height:42px;border-radius:50%;border:0;background:#ffcd05;color:#142538;font-size:22px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px #0006}
 @media (max-width:600px){.pk-video-cerrar{top:-50px;right:0}}
 @keyframes pk-fade{from{opacity:0}to{opacity:1}}
+/* Encuesta anónima */
+.pk-enc{position:fixed;right:20px;bottom:20px;z-index:45;width:min(380px,calc(100% - 40px));background:#fcfbf6;color:#142538;border-radius:20px;box-shadow:0 20px 60px #0a141d55;overflow:hidden;animation:pk-enc-in .35s ease;font-family:Montserrat,"Helvetica Neue",Arial,sans-serif}
+.pk-enc-cab{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px 14px 20px;background:linear-gradient(115deg,#0a141d 0%,#15273a 52%,#25384d 100%);color:#fcfbf6;font-size:16px}
+.pk-enc-cerrar{border:0;background:#ffffff1f;color:#fcfbf6;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:15px}
+.pk-enc-intro{margin:14px 20px 0;font-size:13px;color:#5d7087}
+.pk-enc-cuerpo{padding:6px 20px 18px}
+.pk-enc-paso{margin:8px 0 2px;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#356a9d}
+.pk-enc-pregunta{margin:0 0 12px;font:700 19px/1.25 Poppins,Montserrat,Arial,sans-serif}
+.pk-enc-opciones{display:flex;flex-wrap:wrap;gap:8px}
+.pk-enc-op{border:1.5px solid #16283b;background:#fff;color:#142538;border-radius:999px;padding:8px 14px;font:600 14px Montserrat,Arial,sans-serif;cursor:pointer;text-align:left}
+.pk-enc-op:hover,.pk-enc-op:focus-visible{background:#ffcd05;border-color:#ffcd05}
+.pk-enc-saltar{margin-top:12px;border:0;background:none;color:#5d7087;text-decoration:underline;cursor:pointer;font:500 13px Montserrat,Arial,sans-serif;padding:0}
+.pk-enc-gracias{margin:12px 0 4px;font-weight:600;font-size:16px}
+@media (max-width:600px){.pk-enc{right:10px;left:10px;bottom:10px;width:auto}}
+@keyframes pk-enc-in{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}

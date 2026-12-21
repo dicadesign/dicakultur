@@ -8,8 +8,25 @@
   var eur = function (n) { return n == null ? '[PRECIO]' : (Number.isInteger(n) ? n : n.toFixed(2).replace('.', ',')) + ' €'; };
 
   // ---------- estadísticas anónimas (sin cookies; ver worker/src/stats.js) ----------
+  // Los dispositivos de la dueña se excluyen abriendo la web con ?medir=no (y se vuelven a contar con ?medir=si).
+  var NO_MEDIR = 'dk-no-medir';
+  (function () {
+    var q = new URLSearchParams(location.search), v = q.get('medir');
+    if (v !== 'no' && v !== 'si') return;
+    try { if (v === 'no') localStorage.setItem(NO_MEDIR, '1'); else localStorage.removeItem(NO_MEDIR); } catch (e) {}
+    q.delete('medir');
+    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+    var aviso = document.createElement('div');
+    aviso.setAttribute('role', 'status');
+    aviso.textContent = v === 'no' ? '✓ Este dispositivo ya no se cuenta en las estadísticas.' : '✓ Este dispositivo vuelve a contarse en las estadísticas.';
+    aviso.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;background:#16283b;color:#fcfbf6;padding:14px 22px;border-radius:14px;font:600 15px Montserrat,Arial,sans-serif;box-shadow:0 10px 30px #0005;max-width:calc(100% - 32px);text-align:center';
+    document.addEventListener('DOMContentLoaded', function () { document.body.appendChild(aviso); });
+    if (document.body) document.body.appendChild(aviso);
+    setTimeout(function () { aviso.remove(); }, 6000);
+  })();
+  function noMedir() { try { return localStorage.getItem(NO_MEDIR) === '1'; } catch (e) { return false; } }
   function track(tipo, extra) {
-    if (!CONFIG.checkoutApi || !navigator.sendBeacon) return;
+    if (!CONFIG.checkoutApi || !navigator.sendBeacon || noMedir()) return;
     try {
       var d = { t: tipo, r: location.pathname };
       for (var k in extra) if (extra[k]) d[k] = extra[k];

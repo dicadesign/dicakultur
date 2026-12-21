@@ -1579,6 +1579,11 @@ function vistaEstadisticas() {
           PERIODOS.map(([n, t]) => h('option', { value: n, selected: n === f.dias }, t))),
         h('label', { class: 'check', style: 'font-weight: 500' }, h('input', { type: 'checkbox', onchange: (e) => { f.prueba = e.target.checked; cargar(); } }), 'Incluir compras de prueba'))),
     cont,
+    h('div', { class: 'caja' },
+      h('h3', {}, 'No contar mis propias visitas'),
+      h('p', {}, 'Abre este enlace una vez en cada ordenador, móvil o navegador que uses. Desde ese momento, tus visitas a la web no se cuentan (tampoco en el Live-View).'),
+      h('p', {}, h('a', { href: 'https://dicakultur.com/?medir=no', target: '_blank', rel: 'noopener', class: 'btn' }, 'Excluir este dispositivo ↗')),
+      h('p', { style: 'color: var(--suave, #5d7087); font-size: 14px' }, 'Para que vuelva a contarse: dicakultur.com/?medir=si. Si borras los datos del navegador, hay que repetirlo.')),
     h('h2', { class: 'titulo-seccion' }, 'SEO: cómo te encuentra Google'),
     seo,
   ];
